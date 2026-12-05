@@ -1,0 +1,1151 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<ZApplication Name="App" Caption="ZGameEditor application" FileVersion="2">
+  <OnLoaded>
+    <ZExternalLibrary Comment="OpenGL 4.0 graphics" ModuleName="opengl32" DefinitionsFile="opengl.txt">
+      <BeforeInitExp>
+<![CDATA[if(ANDROID) {
+  if(App.GLBase==0)
+    this.ModuleName="libGLESv1_CM.so";
+  else
+    this.ModuleName="libGLESv2.so";
+}]]>
+      </BeforeInitExp>
+    </ZExternalLibrary>
+    <ZLibrary>
+      <Source>
+<![CDATA[float angle(float X)
+{
+  if(X >= 0 && X < 360)return X;
+  if(X > 360)return X-floor(X/360)* 360;
+  if(X <   0)return X+floor(X/360)*-360;
+}
+
+vec3 hsv(float H, float S, float V)
+{
+  vec3 Color;
+  float R,G,B,I,F,P,Q,T;
+
+  H = angle(H);
+  S = clamp(S,0,100);
+  V = clamp(V,0,100);
+
+  H /= 60;
+  S /= 100;
+  V /= 100;
+
+  if(S == 0)
+  {
+    Color[0] = V;
+    Color[1] = V;
+    Color[2] = V;
+  }
+  else
+  {
+    I = floor(H);
+    F = H-I;
+
+    P = V*(1-S);
+    Q = V*(1-S*F);
+    T = V*(1-S*(1-F));
+
+    if(I == 0){R = V; G = T; B = P;}
+    if(I == 1){R = Q; G = V; B = P;}
+    if(I == 2){R = P; G = V; B = T;}
+    if(I == 3){R = P; G = Q; B = V;}
+    if(I == 4){R = T; G = P; B = V;}
+    if(I == 5){R = V; G = P; B = Q;}
+
+    Color[0] = R;
+    Color[1] = G;
+    Color[2] = B;
+  }
+  return Color;
+}]]>
+      </Source>
+    </ZLibrary>
+    <ZExpression>
+      <Expression>
+<![CDATA[MAXBAND=SpecBandArray.SizeDim1;
+prevBands = MAXBAND;
+SpecBandArrayResampled.SizeDim1=SpecBandArray.SizeDim1;
+SpecBandVSmoothBuffer.SizeDim1 = SpecBandArray.SizeDim1;
+SmoothBand.SizeDim1=SpecBandArray.SizeDim1;
+int extSize = SpecBandArray.SizeDim1 * 1.25 + 4;
+SpecBandExt.SizeDim1 = extSize;]]>
+      </Expression>
+    </ZExpression>
+    <ZLibrary>
+      <Source>
+<![CDATA[// Smoothing stuff by Youlean
+// ======================================================================================================================================
+// ======================================================================================================================================
+// ======================================================================================================================================
+
+// Helper function for slope ===================================================================
+float SlopeTension(int index, int arraySizeMinusOne, float tension)
+{
+	float floatIndex = index;
+	float floatArraySizeMinusOne = arraySizeMinusOne;
+
+	float pos;
+
+	if (arraySizeMinusOne > 1)
+	pos = floatIndex / floatArraySizeMinusOne;
+	else return 0;
+
+	return (1 - pow(1  -pos, tension)) * floatArraySizeMinusOne;
+}
+// End of helper function for slope ============================================================
+
+
+/*
+"ArraySlope" will change slope of the array. Values above 1 will boost start of the array
+and values below 1 will decrease values at start.
+*/
+
+void ArraySlope(float[] in, int arraySize, float slopeValue)
+{
+	float slopeMultiplyer = (slopeValue - 1) / arraySize;
+
+	for(int i = 0; i < arraySize; i++)
+	{
+		in[i] = in[i] * (slopeValue - (slopeMultiplyer * i));
+	}
+}
+
+/*
+"ArraySlopeAdvanced" is similar to "ArraySlope" but it has some advanced functions.
+Higher tension can be used with spectrogram to boost lows without affecting mids and highs that much...
+*/
+
+void ArraySlopeAdvanced(float[] in, int arraySize, float slopeValue, float slopeStartPercentage, float tension)
+{
+	int arrayStart = arraySize * (slopeStartPercentage / 100);
+	int slopeArraySize = arraySize - arrayStart;
+
+	float slopeMultiplyer = (slopeValue - 1) / arraySize;
+
+	for(int i = 0; i < arraySize; i++)
+	{
+		int tensionIndex = SlopeTension(i - arrayStart < 0 ? 0 : i - arrayStart, slopeArraySize - 1, tension);
+
+		in[i] = in[i] * (slopeValue - (slopeMultiplyer * tensionIndex));
+	}
+}
+
+
+// Global variables used for smoothing
+// You can set coeffs manually for example "attackCoeff = 0.77;", but keep in mind that coeffs will go from 0 to 1.0 range.
+
+float attackCoeff;
+float releaseCoeff;
+float smoothCoeff;
+
+// Helper function for smoothing ===================================================================
+float coeffCalc(float coeff, float expectedFps)
+{
+	if (coeff < 0.0000000001) return 0.0;
+	return exp(-1.0 / (expectedFps * coeff * 0.001));
+}
+// End of helper function for smoothing ============================================================
+
+/*
+You need to call "SetEnvSmoothProperties" or  "SetLPSmoothProperties" to calculate the coeffs for smoothing.
+This should be called every time you need to change "attackMS", "releaseMS" or "smoothMS" parameter
+
+"expectedFps" is used only to calculate coeefs for attack, release and smooth.
+You should supply to max FPS and video export FPS to "expectedFps"
+*/
+
+void SetEnvSmoothProperties(float attackMS, float releaseMS, float expectedFps)
+{
+	attackCoeff = coeffCalc(attackMS, expectedFps);
+	releaseCoeff = coeffCalc(releaseMS, expectedFps);
+}
+
+void SetLPSmoothProperties(float smoothMS, float expectedFps)
+{
+	smoothCoeff = coeffCalc(smoothMS, expectedFps);
+}
+
+/*
+You can call "EnvSmooth" or "LPSmooth" to smooth float value.
+
+"EnvSmooth" uses coeff calculated with "SetEnvSmoothProperties"
+"LPSmooth" uses coeff calculated with "SetLPSmoothProperties"
+*/
+
+float EnvSmooth(float lastOut, float in)
+{
+	if (abs(in) > abs(lastOut))
+	lastOut = attackCoeff * (lastOut - in) + in;
+	else
+	lastOut = releaseCoeff * (lastOut - in) + in;
+
+	return lastOut;
+}
+
+float LPSmooth(float lastOut, float in)
+{
+	lastOut = smoothCoeff * (lastOut - in) + in;
+
+	return lastOut;
+}
+
+/*
+"VercticalSmooth" smooths every array value individually.
+You will need to supply "uniqueBuffer" that will be same size as "in" and this buffer should be global
+and you must not alter it's values.
+
+After "VercticalSmooth" function call "in" and "uniqueBuffer" will hold same data,
+but it is only modifying "in" safe.
+*/
+
+void VercticalSmooth(float[] in, float[] uniqueBuffer, int arraySize, float attackMS, float releaseMS, float expectedFps)
+{
+	SetEnvSmoothProperties(attackMS, releaseMS, expectedFps);
+	for(int i = 0; i < arraySize; i++)
+	{
+		uniqueBuffer[i] = EnvSmooth(uniqueBuffer[i], in[i]);
+		in[i] = uniqueBuffer[i];
+	}
+}
+
+/*
+"AsymmetricalVercticalSmooth" is similar to "VercticalSmooth"
+but difference is that it can smooth array by setting coeffs for first and last point separately
+and lineary interpolating coeffs inbetween.
+
+In other words when you use this to smooth spectogram you can set different coeffs for bass and for highs.
+Since in spectogram bass is always less responsive, you can use more smoothing on highs to get uniform feel.
+TODO: Add log interpolation for X axis...?
+*/
+
+void AsymmetricalVercticalSmooth(float[] in, float[] uniqueBuffer, int arraySize, float attackStartMS, float releaseStartMS, float attackEndMS, float releaseEndMS, float expectedFps)
+{
+	float attackSlopeAdd = 0;
+	float releaseSlopeAdd = 0;
+	float attack = attackStartMS;
+	float release = releaseStartMS;
+
+	if (attackEndMS - attackStartMS != 0)
+	{
+		attackSlopeAdd = (attackEndMS - attackStartMS) / arraySize;
+	}
+	if (releaseEndMS - releaseStartMS != 0)
+	{
+		releaseSlopeAdd = (releaseEndMS - releaseStartMS) / arraySize;
+	}
+
+	for(int i = 0; i < arraySize; i++)
+	{
+		SetEnvSmoothProperties(attack, release, expectedFps);
+		uniqueBuffer[i] = EnvSmooth(uniqueBuffer[i], in[i]);
+		in[i] = uniqueBuffer[i];
+
+		attack = attack + attackSlopeAdd;
+		release = release + releaseSlopeAdd;
+	}
+}
+
+
+/*
+"HorizontalSmooth" will smooth array by X axis.
+For symetrical smooth we need to do Low Pass smoothing from left to right and then from right to left.
+
+Smoothing is independed of "in" size.
+*/
+
+void HorizontalSmooth(float[] in, int arraySize, float smoothValue, int smoothEdges)
+{
+	float valueOut;
+
+	if (smoothEdges == 0)
+	{
+		valueOut = in[0];
+	}
+	else
+	{
+		valueOut = 0;
+	}
+
+	SetLPSmoothProperties(smoothValue, arraySize);
+
+	// Horizontal smoothing using LP filter
+	for(int i = 0; i < arraySize; i++)
+	{
+		// From left to right
+		valueOut = LPSmooth(valueOut, in[i]);
+		in[i] =  valueOut;
+	}
+
+	if ( (smoothEdges == 0) && (arraySize>0) )
+	{
+		valueOut = in[arraySize - 1];
+	}
+	else
+	{
+		valueOut = 0;
+	}
+
+	for(int i = arraySize-1; i >= 0; i--)
+	{
+		// From right to left
+		valueOut = LPSmooth(valueOut, in[i]);
+		in[i] =  valueOut;
+	}
+}
+
+// Helper functions for "ResampleArray" ========================================================================================================
+inline float NearestMiddle(float y0, float y1, float x)
+{
+	if (x > 0.5) return y1;
+	else return y0;
+}
+
+inline float Linear(float y0, float y1, float x)
+{
+	return(y0*(1 - x) + y1*x);
+}
+
+inline float Cosine(float y0, float y1, float x)
+{
+	float mu2;
+
+	mu2 = (1 - cos(x*3.14159265358979323846)) / 2;
+	return(y0*(1 - mu2) + y1*mu2);
+}
+
+inline float Cubic(float yminus1, float y0, float y1, float y2, float x)
+{
+	float a0, a1, a2, a3;
+	float mu2;
+
+	mu2 = x*x;
+	a0 = y2 - y1 - yminus1 + y0;
+	a1 = yminus1 - y0 - a0;
+	a2 = y1 - yminus1;
+	a3 = y0;
+
+	return(a0*x*mu2 + a1*mu2 + a2*x + a3);
+}
+
+inline float max(float v1, float v2)
+{
+	return v1 >= v2 ? v1 : v2;
+}
+
+inline float min(float v1, float v2)
+{
+	return v1 <= v2 ? v1 : v2;
+}
+
+inline float GetInterpolationPosition(float input)
+{
+	return input - floor(input);
+}
+
+inline float GetValueFromIndex(float[] in, int index, int arraySizeMinusOne)
+{
+	return in[min(max(index, 0), arraySizeMinusOne)];
+}
+
+inline float GetValue(float[] in, int index, float position, int arraySizeMinusOne, int interpolate, int processing)
+{
+	float  minusOne, zero, one, two;
+	int minusOneIndex, zeroIndex, oneIndex, twoIndex;
+
+	zeroIndex = index;
+	oneIndex = index + 1;
+	twoIndex =index + 2;
+	minusOneIndex = index - 1;
+
+	// Get values
+	zero = GetValueFromIndex(in, zeroIndex, arraySizeMinusOne);
+	one = GetValueFromIndex(in, oneIndex, arraySizeMinusOne);
+
+	// Get these only if we need it
+	if (interpolate > 3)
+	{
+		minusOne = GetValueFromIndex(in, minusOneIndex, arraySizeMinusOne);
+		two = GetValueFromIndex(in, twoIndex, arraySizeMinusOne);
+	}
+
+	switch (interpolate)
+	{
+		// Two point interpolation
+	case 0: return zero;
+	case 1: return NearestMiddle(zero, one, position);
+	case 2: return Linear(zero, one, position);
+	case 3: return Cosine(zero, one, position);
+
+		// Four points interpolation
+	case 4: return Cubic(minusOne, zero, one, two, position);
+	}
+	return 0;
+}
+
+inline float InterpolateValue(float[] in, float index, float increasement, int arraySizeMinusOne, int interpolate, int processing, int genericInnerProcessing)
+{
+	float minValue;
+	float maxValue;
+	float average;
+
+	maxValue = 3.4e-38; // Set minimum float value
+	minValue = 3.4e38; // Set maximum float value
+	average = 0;
+
+	if (processing != 0 && increasement >= 1)
+	{
+		float innerIndex = index;
+		int intInnerIndex = index;
+		int intNextIndex = index + increasement;
+
+		float innerValues = intNextIndex - intInnerIndex;
+		float increaseInnerIndexBy = increasement / innerValues;
+		float increaseMultiplyer = 0;
+
+		int loopSize = intNextIndex - intInnerIndex;
+
+		// If last value in array
+		if (loopSize == 0)
+		{
+			if (processing == 1) maxValue = GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing);
+			else if (processing == 2) minValue = GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing);
+			else if (processing == 3) average = GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing);
+		}
+		else while (intInnerIndex < intNextIndex)
+		{
+			if (genericInnerProcessing == 1)
+			{
+				if (intInnerIndex <= arraySizeMinusOne)
+				{
+					if (processing == 1) maxValue = max(maxValue, in[intInnerIndex]);
+					else if (processing == 2) minValue = min(minValue, in[intInnerIndex]);
+					else if (processing == 3) average = average + in[intInnerIndex];
+				}
+			}
+			else
+			{
+				if (processing == 1) maxValue = max(maxValue, GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing));
+				else if (processing == 2) minValue = min(minValue, GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing));
+				else if (processing == 3) average = average + GetValue(in, intInnerIndex, GetInterpolationPosition(innerIndex), arraySizeMinusOne, interpolate, processing);
+			}
+			increaseMultiplyer++;
+			innerIndex = index + increaseInnerIndexBy * increaseMultiplyer;
+			intInnerIndex = innerIndex;
+		}
+
+		if (processing == 1) return maxValue;
+		else if (processing == 2) return minValue;
+		else if (processing == 3) return average / max(loopSize, 1);
+	}
+	else
+	{
+		return GetValue(in, index, GetInterpolationPosition(index), arraySizeMinusOne, interpolate, processing);
+	}
+	return 0;
+}
+// End of helper functions for "ResampleArray" ====================================================================================================
+
+/*
+Call this function to resample array
+
+in = input float array
+out = output float array. It can't be same as input since interpolation will use multiple points in input array
+inSize = size of input array. You can resample only part of the array.
+outSize = size of output array. You can resample only part of the array.
+
+interpolateMethod = This will determent interpolation method. See table below:
+
+Two point interpolation
+0 = nearest_start
+1 = nearest_middle
+2 = linear
+3 = cosine
+
+Four points interpolation
+4 = cubic
+
+innerProcessing = This will determent if we need to take in considaration inner walues when downsampling. See table below:
+
+0 = off
+1 = max
+2 = min
+3 = average
+*/
+
+inline void ResampleArray(float[] in, float[] out, int inSize, int outSize, int interpolateMethod, int innerProcessing, int genericInnerProcessing)
+{
+	if (inSize == 0 || outSize == 0) return;
+
+	int inSizeMinusOne = inSize - 1;
+	int outSizeMinusOne = outSize - 1;
+
+	float floatInSizeMinusOne = inSizeMinusOne;
+	float floatOutSizeMinusOne = outSizeMinusOne;
+
+	float increasement = floatInSizeMinusOne / floatOutSizeMinusOne;
+
+	float index = 0;
+	for (int i = 0; i < outSize; )
+	{
+		out[i] = InterpolateValue(in, index, increasement, inSizeMinusOne, interpolateMethod, innerProcessing, genericInnerProcessing);
+		i++;
+		index = increasement * i;
+	}
+}
+
+// Bass Pump function
+void BassPump(float[] in, int inSize, float freq, float mix)
+{
+	int bassFreqSize = inSize * freq;
+	float maxValue = abs(in[0]);
+
+	for (int i = 0; i < bassFreqSize; i++)
+	{
+		maxValue = max(maxValue, abs(in[i]));
+	}
+
+	for (int i = 0; i < inSize; i++)
+	{
+		in[i] = (in[i]*(1 - mix) + (in[i] * maxValue)*mix);
+	}
+}]]>
+      </Source>
+    </ZLibrary>
+  </OnLoaded>
+  <OnUpdate>
+    <ZExpression>
+      <Expression>
+<![CDATA[/*
+Parameter order (32 slots is the ZGE maximum, 30 used):
+[0]=Enable Bitmap
+[1]=Color Preset (Custom + 16 Monstercat colours) - overrides Red/Green/Blue/Saturation/Lightness
+[2]=Red
+[3]=Green
+[4]=Blue
+[5]=Saturation (1 = as set by RGB, 0 = gray)
+[6]=Lightness (0.5 = unchanged, below darkens, above lightens)
+[7]=Alpha
+[8]=Size
+[9]=Pos X
+[10]=Pos Y
+[11]=Rotation
+[12]=Bands - In EQ model OnRender zExpression
+[13]=Gap Width - In EQ model OnRender zExpression
+[14]=Draw (Curve/Bars) - In EQ model OnRender zExpression
+[15]=Polarity - In EQ model OnRender zExpression
+[16]=Floor Animation (0=off, 0.5=solid floor, 1=same gaps as the bars) - In EQ model OnRender zExpression
+[17]=Taper Edges - In EQ model OnRender zExpression
+[18]=Taper high-end - In EQ model OnRender zExpression
+[19]=Power (gain, up to 8x) - In EQ model OnRender zExpression
+[20]=Threshold (floor on the raw spectrum, 0=off, 0.5=-30dB) - In EQ model OnRender zExpression
+[21]=Ceiling (max bar height, 1.0=off) - In EQ model OnRender zExpression
+[22]=Level Curve (0.5=linear) - In EQ model OnRender zExpression
+[23]=Treble Tilt (0=off) - In EQ model OnRender zExpression
+[24]=Peak Spread (0=off, 0.5=Monstercat) - In EQ model OnRender zExpression
+[25]=Smooth Curve - In EQ model OnRender zExpression
+[26]=Min Freq (<0.5 adds bars below the lowest band, >0.5 crops it) - In EQ model OnRender zExpression
+[27]=Max Freq (1.0=whole spectrum) - In EQ model OnRender zExpression
+[28]=Attack - In EQ model OnRender zExpression
+[29]=Decay - In EQ model OnRender zExpression
+*/
+
+res=vector2(app.ViewportWidth,app.ViewportHeight);
+uAlpha=Parameters[7];
+
+// Colour: a preset (index 1-16) overrides the sliders, 0 = Custom uses Red/Green/Blue/Saturation/Lightness.
+// The list has 17 items; the decode below works whether FL stores item i as i/17 or (i+0.5)/17.
+float cr = Parameters[2];
+float cg = Parameters[3];
+float cb = Parameters[4];
+float cs = Parameters[5];
+float cl = Parameters[6];
+int presetIdx = floor(Parameters[1] * 17.0 + 0.25);
+if (presetIdx > 16) presetIdx = 16;
+if (presetIdx == 1) { cr = 242.0 / 255.0; cg = 25.0 / 255.0; cb = 4.0 / 255.0; } // Red
+if (presetIdx == 2) { cr = 243.0 / 255.0; cg = 33.0 / 255.0; cb = 136.0 / 255.0; } // Pink
+if (presetIdx == 3) { cr = 255.0 / 255.0; cg = 109.0 / 255.0; cb = 108.0 / 255.0; } // SalmonPink
+if (presetIdx == 4) { cr = 234.0 / 255.0; cg = 140.0 / 255.0; cb = 0.0 / 255.0; } // Orange
+if (presetIdx == 5) { cr = 229.0 / 255.0; cg = 217.0 / 255.0; cb = 0.0 / 255.0; } // Yellow
+if (presetIdx == 6) { cr = 1.0 / 255.0; cg = 151.0 / 255.0; cb = 0.0 / 255.0; } // Lime
+if (presetIdx == 7) { cr = 11.0 / 255.0; cg = 151.0 / 255.0; cb = 87.0 / 255.0; } // DarkGreen
+if (presetIdx == 8) { cr = 28.0 / 255.0; cg = 171.0 / 255.0; cb = 179.0 / 255.0; } // Teal
+if (presetIdx == 9) { cr = 0.0 / 255.0; cg = 126.0 / 255.0; cb = 231.0 / 255.0; } // Blue
+if (presetIdx == 10) { cr = 39.0 / 255.0; cg = 63.0 / 255.0; cb = 214.0 / 255.0; } // ElectricBlue
+if (presetIdx == 11) { cr = 154.0 / 255.0; cg = 152.0 / 255.0; cb = 252.0 / 255.0; } // Periwinkle
+if (presetIdx == 12) { cr = 141.0 / 255.0; cg = 4.0 / 255.0; cb = 225.0 / 255.0; } // Purple
+if (presetIdx == 13) { cr = 140.0 / 255.0; cg = 15.0 / 255.0; cb = 39.0 / 255.0; } // Maroon
+if (presetIdx == 14) { cr = 193.0 / 255.0; cg = 193.0 / 255.0; cb = 193.0 / 255.0; } // Gray
+if (presetIdx == 15) { cr = 255.0 / 255.0; cg = 255.0 / 255.0; cb = 255.0 / 255.0; } // White
+if (presetIdx == 16) { cr = 0.0 / 255.0; cg = 0.0 / 255.0; cb = 0.0 / 255.0; } // Black
+if (presetIdx > 0)
+{
+   cs = 1.0;
+   cl = 0.5;
+}
+float cLuma = cr * 0.299 + cg * 0.587 + cb * 0.114;
+cr = cLuma + (cr - cLuma) * cs;
+cg = cLuma + (cg - cLuma) * cs;
+cb = cLuma + (cb - cLuma) * cs;
+if (cl < 0.5)
+{
+   float cDark = cl * 2.0;
+   cr = cr * cDark;
+   cg = cg * cDark;
+   cb = cb * cDark;
+}
+else
+{
+   float cLight = (cl - 0.5) * 2.0;
+   cr = cr + (1.0 - cr) * cLight;
+   cg = cg + (1.0 - cg) * cLight;
+   cb = cb + (1.0 - cb) * cLight;
+}
+vec3 cOut;
+cOut[0] = cr;
+cOut[1] = cg;
+cOut[2] = cb;
+uCol = cOut;
+
+EQ.Scale=Parameters[8]*5.0;
+EQ.Position.X=(Parameters[9]-.5)*20.0;
+EQ.Position.Y=(Parameters[10]-.5)*10.0;
+EQ.Rotation.Z=Parameters[11];
+uGradient=0.0;
+uFill=Parameters[0];
+uBitmapX=0.0;
+uBitmapY=0.0;
+uBitmapScaleX=3.5;
+uBitmapScaleY=3.5;]]>
+      </Expression>
+    </ZExpression>
+    <SpawnModel Model="EQ" SpawnStyle="1"/>
+  </OnUpdate>
+  <Content>
+    <Shader Name="MultibandEQ">
+      <VertexShaderSource>
+<![CDATA[varying vec2 pos;
+varying vec4 bandPeak;
+
+void main() {
+    bandPeak=gl_Color;
+    vec4 p=gl_Vertex;
+    pos=vec2(p);
+    gl_Position = gl_ModelViewProjectionMatrix*p;
+}]]>
+      </VertexShaderSource>
+      <FragmentShaderSource>
+<![CDATA[varying vec2 pos;
+uniform float alpha,grad,useTex,bitmapX,bitmapY,bitmapScaleX,bitmapScaleY;
+uniform vec3 col;
+uniform vec2 iResolution;
+uniform sampler2D tex1;
+varying vec4 bandPeak;
+
+
+
+void main() {
+  vec4 bandColor;
+  vec3 bands;
+  vec2 texScaleOffset=vec2(bitmapScaleX,bitmapScaleY);
+  vec2 texOffset=vec2(bitmapX,bitmapY);
+  vec2 uv = (gl_FragCoord.xy / iResolution.xy*texScaleOffset);
+  uv+=texOffset;
+  if(useTex>0.5)bandColor=texture2D(tex1,uv)-(vec4(clamp(pos.x*grad,0.0,1.0)));
+  else bandColor=vec4(col,1.0)-(vec4(clamp(pos.x*grad,0.0,1.0)));
+  bands=bandColor.rgb*vec3(bandPeak.g);
+  bandColor.rgb=clamp(bandColor.rgb-vec3(bandPeak.r),0.0,1.0)+bands;
+  gl_FragColor=vec4(bandColor.rgb,1.0-alpha);
+}]]>
+      </FragmentShaderSource>
+      <UniformVariables>
+        <ShaderVariable VariableName="alpha" VariableRef="uAlpha"/>
+        <ShaderVariable VariableName="col" VariableRef="uCol"/>
+        <ShaderVariable VariableName="grad" VariableRef="uGradient"/>
+        <ShaderVariable VariableName="iResolution" VariableRef="res"/>
+        <ShaderVariable VariableName="useTex" VariableRef="uFill"/>
+        <ShaderVariable VariableName="bitmapX" VariableRef="uBitmapX"/>
+        <ShaderVariable VariableName="bitmapY" VariableRef="uBitmapY"/>
+        <ShaderVariable VariableName="bitmapScaleX" VariableRef="uBitmapScaleX"/>
+        <ShaderVariable VariableName="bitmapScaleY" VariableRef="uBitmapScaleY"/>
+      </UniformVariables>
+    </Shader>
+    <Model Name="EQ" Scale="2 0.5 1">
+      <OnRender>
+        <UseMaterial Material="matEQ"/>
+        <ZExpression>
+          <Expression>
+<![CDATA[int fps = clamp(App.FpsCounter, 15, 60);
+float bandsParameter=Parameters[12];
+int bands=floor(bandsParameter*SpecBandArray.SizeDim1);
+bands = bands < 2 ? 2 : bands;
+float by=1.0;
+float attack = 1000 * (Parameters[28] * Parameters[28]);
+float decay = 1000 * (Parameters[29] * Parameters[29]);
+float taper = Parameters[18];
+float bx=by*2.0;
+float rounding=Parameters[14]*.5;
+int taperEdges = Parameters[17];
+
+float barWidth;
+
+if (taperEdges == 1)
+{
+   barWidth=(bx*2.0)/bands;
+}
+else
+{
+   if (rounding == 0.0)
+   {
+      barWidth=(bx*2.0)/(bands-1);
+   }
+   else
+   {
+      barWidth=(bx*2.0)/bands;
+   }
+}
+
+float step=barWidth;
+float gap=barWidth*Parameters[13];
+float barStartX=-1*bx + barWidth;
+float pow=Parameters[19]*8.0;
+barWidth-=gap;
+float endPoint;
+float polarity=Parameters[15];
+float smoothing= 20 * Parameters[25];
+float pb=0.0; // Peak Brightness removed (was always 0%), slot 21 is now Max Freq
+float yLast = 0.0;
+float yLast_Inv = 0.0;
+
+// Min Freq (Parameters[26]): below 0.5 adds extra bars under the lowest band (extrapolated), above 0.5 crops the lowest bands.
+// Max Freq (Parameters[27]): 1.0 = whole spectrum, lower values cut the top end off (up to 60%).
+// Every bar always looks at the same fixed-width slice of the spectrum (the width of the untouched layout),
+// so moving Min/Max Freq only slides the frequency range along the bars, it never changes how tall they are.
+int srcSize = SpecBandArray.SizeDim1;
+float subP = Parameters[26];
+int extBands = 0;
+int cropBands = 0;
+if (subP < 0.5) extBands = floor((0.5 - subP) * 0.2 * srcSize);
+if (subP > 0.5) cropBands = floor((subP - 0.5) * 0.2 * srcSize);
+int hiCut = floor((1.0 - Parameters[27]) * 0.6 * srcSize);
+float extBase = (SpecBandArray[0] + SpecBandArray[1]) * 0.5;
+float rsLo = cropBands - extBands;
+float rsHi = srcSize - hiCut;
+float rsStep = (rsHi - rsLo) / bands;
+float rsWin = srcSize / (bands + 0.0);
+if (rsWin < 1.0) rsWin = 1.0;
+for (int rb = 0; rb < bands; rb++)
+{
+   float rsP = rsLo + (rb + 0.5) * rsStep;
+   int rsA = floor(rsP - rsWin * 0.5 + 0.5);
+   int rsB = floor(rsP + rsWin * 0.5 - 0.5);
+   if (rsB < rsA) rsB = rsA;
+   float rsMax = 0.0;
+   for (int ri = rsA; ri <= rsB; ri++)
+   {
+      float rsV = 0.0;
+      if (ri >= srcSize)
+      {
+         rsV = SpecBandArray[srcSize - 1];
+      }
+      else
+      {
+         if (ri >= 0)
+         {
+            rsV = SpecBandArray[ri];
+         }
+         else
+         {
+            rsV = extBase * (0.7 + 0.3 * (extBands + 1.0 + ri) / (extBands + 1.0));
+         }
+      }
+      if (rsV > rsMax) rsMax = rsV;
+   }
+   SpecBandArrayResampled[rb] = rsMax;
+}
+
+// Add vertical smoothing
+VercticalSmooth(SpecBandArrayResampled, SpecBandVSmoothBuffer, bands, attack, decay, fps);
+
+// Add horizontal smoothing
+HorizontalSmooth(SpecBandArrayResampled, bands, smoothing, 0);
+
+// Threshold: bands below the floor are not drawn, bands above it grow out of zero (no popping).
+// Works on the raw spectrum, before tilt. 0 = off, 0.5 = -30dB, 1 = close to 0dB
+float gateParam = clamp(Parameters[20], 0.0, 0.99);
+if (gateParam > 0.001)
+{
+   float gateLin = exp(-(1.0 - gateParam) * 3.0 * 2.302585093);
+   for (int g = 0; g < bands; g++)
+   {
+      float gv = (SpecBandArrayResampled[g] - gateLin) / (1.0 - gateLin);
+      if (gv < 0.0) gv = 0.0;
+      SpecBandArrayResampled[g] = gv;
+   }
+}
+
+// Treble Tilt: exponential roll-off towards the high end with a small floor. 0 = off
+float tiltP = Parameters[23];
+if (tiltP > 0.001)
+{
+   float tiltK = 11.6 * tiltP;
+   float tiltF = 0.146 * tiltP;
+   for (int tx = 0; tx < bands; tx++)
+   {
+      float tPos = tx / (bands + 0.0);
+      SpecBandArrayResampled[tx] = SpecBandArrayResampled[tx] * (tiltF + (1.0 - tiltF) * exp(-tiltK * tPos));
+   }
+}
+
+// Peak Spread: every bar lifts the bars around it, like the Monstercat web visualizer
+// (smoothWidth 7, smoothDivi 5 on 32 control points). The reach of a peak falls off as 1/distance,
+// measured in those 32-point units. Uses a copy of the array and takes the MAX, so it can never
+// build up and push everything to the ceiling. Parameters[24] = 0.5 matches the JS values. 0 = off
+float spreadAmt = Parameters[24] * 0.4;
+if (spreadAmt > 0.004)
+{
+   int spreadW = floor(bands * 0.22);
+   if (spreadW < 1) spreadW = 1;
+   float distScale = 32.0 / bands;
+   for (int cp = 0; cp < bands; cp++)
+   {
+      SmoothBand[cp] = SpecBandArrayResampled[cp];
+   }
+   for (int sx = 0; sx < bands; sx++)
+   {
+      float sv = SmoothBand[sx];
+      for (int sd = 1; sd <= spreadW; sd++)
+      {
+         float dp = sd * distScale;
+         float sw = spreadAmt / dp;
+         if (dp < 1.0) sw = 1.0 - (1.0 - spreadAmt) * dp;
+         float sAdd = sv * sw;
+         int sr = sx + sd;
+         if (sr < bands)
+         {
+            if (sAdd > SpecBandArrayResampled[sr]) SpecBandArrayResampled[sr] = sAdd;
+         }
+         int sl = sx - sd;
+         if (sl >= 0)
+         {
+            if (sAdd > SpecBandArrayResampled[sl]) SpecBandArrayResampled[sl] = sAdd;
+         }
+      }
+   }
+}
+
+// Ceiling: bars can never grow taller than this (1.0 = off)
+// Level Curve (Parameters[22]): 0.5 = linear, below 0.5 makes quiet bars relatively smaller (more contrast),
+// above 0.5 lifts quiet bars. Needs no pow() so it is cheap.
+float curveP = Parameters[22];
+if (curveP < 0.49 || curveP > 0.51)
+{
+   float curveM = (curveP - 0.5) * 2.0;
+   for (int cv = 0; cv < bands; cv++)
+   {
+      float cvv = clamp(SpecBandArrayResampled[cv], 0.0, 1.0);
+      if (curveM < 0.0)
+      {
+         SpecBandArrayResampled[cv] = cvv * (1.0 + curveM) + cvv * cvv * (-curveM);
+      }
+      else
+      {
+         SpecBandArrayResampled[cv] = cvv * (1.0 - curveM) + sqrt(cvv) * curveM;
+      }
+   }
+}
+
+float ceilVal = Parameters[21] * 2.0;
+int ceilOn = 0;
+if (Parameters[21] < 0.995) ceilOn = 1;
+
+
+float x=barStartX;
+
+glBegin(GL_TRIANGLES);
+for (int count = 0; count<bands; count++)
+{
+   float amp = SpecBandArrayResampled[count] * pow;
+
+   float abfr = amp;
+   if (taper <= 0 || bandsParameter < 0.33599853515625){
+      abfr = amp;
+   } else {
+      if (bandsParameter < 0.50201416015625) {
+         abfr = amp*clamp((((bands*2)-count)/((bands*2)*taper)),0,1);
+      } else {
+         abfr = amp*clamp(((bands-count)/(bands*taper)),0,1);
+      }
+   }
+   if (ceilOn == 1 && abfr > ceilVal) abfr = ceilVal;
+
+   float ampDown = -1f*abfr*polarity;
+   float ampUp = abfr-abs(ampDown);
+   if (rounding > 0.0){
+      yLast = ampUp;
+      yLast_Inv = ampDown;
+   }
+
+   if (taperEdges == 0 && count == 0 && rounding == 0.0)
+   {
+      yLast = ampUp;
+      yLast_Inv = ampDown;
+   }
+
+   if (taperEdges == 1 && count == bands - 1 && rounding == 0.0)
+   {
+      endpoint = x;
+      continue;
+   }
+
+  if (taperEdges == 0 && count == bands - 1 && rounding == 0.0)
+   {
+      continue;
+   }
+
+
+   glColor4f(0.0,0.0,0.0,1.0);  // plain colour: exact RGB, no peak brightness boost
+
+   if (taperEdges == 0 && count == 1 && rounding == 0.0)
+   {
+      glVertex2f(x-barWidth,yLast);
+      glVertex2f(x-barWidth,yLast_Inv);
+      glVertex2f(x,ampUp);
+   }
+
+   glVertex2f(x,ampUp);
+   glVertex2f(x-barWidth,yLast_Inv);
+   glVertex2f(x,ampDown);
+   glVertex2f(x,ampUp);
+   glVertex2f(x-barWidth,yLast);
+   glVertex2f(x-barWidth,yLast_Inv);
+
+   if (taperEdges == 1 && count == bands - 2 && rounding == 0.0)
+   {
+      glVertex2f(x + gap,ampUp);
+      glVertex2f(x + gap,ampDown);
+      glVertex2f(x + barWidth + gap,0);
+   }
+
+/* Ignore rounding for now, it takes too much CPU
+   if (rounding>0.0&&Parameters[16]<.5){
+      float cxR=x-barWidth*rounding;
+      float cxL=x-barWidth*(1f-rounding);
+      float cy=ampUp;
+      float cr=barWidth*rounding;
+      float arcRes=15.0;
+      if (polarity!=1.0){
+         for (float deg=0f; deg<90f; deg+=arcRes){
+            float rad2=deg*pi/180.0;
+            float rad1=(deg+arcRes)*pi/180.0;
+            float vx1=cos(rad1)*cr+cxR;
+            float vx2=cos(rad2)*cr+cxR;
+            float vy1=sin(rad1)*cr+cy;
+            float vy2=sin(rad2)*cr+cy;
+            glVertex2f(cxR,cy);
+            glVertex2f(vx2,vy2);
+            glVertex2f(vx1,vy1);
+         }
+
+         for (float deg=90f; deg<180f; deg+=arcRes){
+            float rad2=deg*pi/180.0;
+            float rad1=(deg+arcRes)*pi/180.0;
+            float vx1=cos(rad1)*cr+cxL;
+            float vx2=cos(rad2)*cr+cxL;
+            float vy1=sin(rad1)*cr+cy;
+            float vy2=sin(rad2)*cr+cy;
+            glVertex2f(cxL,cy);
+            glVertex2f(vx2,vy2);
+            glVertex2f(vx1,vy1);
+         }
+         if(rounding<.5){
+            glVertex2f(cxR,ampUp+cr);
+            glVertex2f(cxL,ampUP);
+            glVertex2f(cxR,ampUP);
+            glVertex2f(cxR,ampUp+cr);
+            glVertex2f(cxL,ampUp+cr);
+            glVertex2f(cxL,ampUp);
+         }
+      }
+
+      cy=ampDown;
+      cr=barWidth*rounding;
+
+      if (polarity!=0.0){
+         for (float deg=180f; deg<270f; deg+=arcRes){
+            float rad2=deg*pi/180.0;
+            float rad1=(deg+arcRes)*pi/180.0;
+            float vx1=cos(rad1)*cr+cxL;
+            float vx2=cos(rad2)*cr+cxL;
+            float vy1=sin(rad1)*cr+cy;
+            float vy2=sin(rad2)*cr+cy;
+            glVertex2f(cxL,cy);
+            glVertex2f(vx2,vy2);
+            glVertex2f(vx1,vy1);
+         }
+
+         for (float deg=270f; deg<360f; deg+=arcRes){
+            float rad2=deg*pi/180.0;
+            float rad1=(deg+arcRes)*pi/180.0;
+            float vx1=cos(rad1)*cr+cxR;
+            float vx2=cos(rad2)*cr+cxR;
+            float vy1=sin(rad1)*cr+cy;
+            float vy2=sin(rad2)*cr+cy;
+            glVertex2f(cxR,cy);
+            glVertex2f(vx2,vy2);
+            glVertex2f(vx1,vy1);
+         }
+
+         if(rounding<.5){
+            glVertex2f(cxR,ampDown);
+            glVertex2f(cxL,ampDown-cr);
+            glVertex2f(cxR,ampDown-cr);
+            glVertex2f(cxR,ampDown);
+            glVertex2f(cxL,ampDown);
+            glVertex2f(cxL,ampDown-cr);
+         }
+      }
+   }
+*/
+
+   endpoint = x;
+   yLast = ampUp;
+   yLast_Inv = ampDown;
+   x+=step;
+}
+glEnd();
+
+// Floor Animation (Parameters[16]) - made to be automated:
+// 0 = no floor. 0 - 0.75: two pieces crawl in from the left and right edges and touch at 0.75 (solid floor).
+// 0.75 - 1: the floor dims to black and back up twice while the gaps between the bars open up. 1 = finished, full gaps.
+float floorT = Parameters[16];
+float flA = barStartX - barWidth;
+float flB = endpoint;
+float flLen = flB - flA;
+int flDraw = 1;
+if (floorT < 0.003) flDraw = 0;
+float flU = 0.0;
+float flBr = 1.0;
+if (floorT > 0.75)
+{
+   flU = (floorT - 0.75) * 4.0;
+   flBr = abs(cos(flU * 6.283185));
+}
+if (flDraw == 1)
+{
+   glLineWidth(1.0);
+   glBegin(GL_LINES);
+   glColor4f(1.0, flBr, 0.0, 1.0);  // colour * flBr: 1 = full colour, 0 = black
+   if (floorT < 0.75)
+   {
+      float flS = floorT / 0.75;
+      glVertex2f(flA, 0.0);
+      glVertex2f(flA + flLen * 0.5 * flS, 0.0);
+      glVertex2f(flB - flLen * 0.5 * flS, 0.0);
+      glVertex2f(flB, 0.0);
+   }
+   else
+   {
+      if (flU < 0.25)
+      {
+         glVertex2f(flA, 0.0);
+         glVertex2f(flB, 0.0);
+      }
+      else
+      {
+         float flHalfGap = gap * 0.5 * (1.0 - (flU - 0.25) / 0.75);
+         int flN = bands - 1 + taperEdges;
+         if (rounding > 0.0) flN = bands;
+         for (int fb = 0; fb < flN; fb++)
+         {
+            float flX = barStartX + fb * step;
+            glVertex2f(flX - barWidth - flHalfGap, 0.0);
+            glVertex2f(flX + flHalfGap, 0.0);
+         }
+      }
+   }
+   glEnd();
+}
+}]]>
+          </Expression>
+        </ZExpression>
+      </OnRender>
+    </Model>
+    <Material Name="matEQ" Blend="1" Shader="MultibandEQ">
+      <Textures>
+        <MaterialTexture Texture="Bitmap1" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Group Comment="Uniform">
+      <Children>
+        <Variable Name="uAlpha"/>
+        <Variable Name="uCol" Type="7"/>
+        <Variable Name="uGradient"/>
+        <Variable Name="res" Type="6"/>
+        <Variable Name="uFill"/>
+        <Variable Name="uBitmapX"/>
+        <Variable Name="uBitmapY"/>
+        <Variable Name="uBitmapScaleX"/>
+        <Variable Name="uBitmapScaleY"/>
+      </Children>
+    </Group>
+    <Group Comment="FLStudio">
+      <Children>
+        <Array Name="SpecBandArray"/>
+        <Variable Name="MAXBAND" Type="1"/>
+        <Array Name="Parameters" SizeDim1="30" Persistent="255">
+          <Values>
+<![CDATA[78DA63606060A8A8B0B0EFEBE5B56F6C68B079F430D19E81A101881940988141591AC606F3FF7DA9B56B956BB583CB43D482C1E1BE4376AFEBB2EC1F873CB67B582562DF80D0677FF6CC195B90DA351C6B6CA7354CB50300854B1E86]]>
+          </Values>
+        </Array>
+        <Constant Name="ParamHelpConst" Type="2">
+          <StringValue>
+<![CDATA[Enable Bitmap @checkbox
+Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Red
+Green
+Blue
+Saturation
+Lightness
+Alpha
+Size
+Position X
+Position Y
+Rotation
+Bands
+Gap Width
+Draw @list: Curve,Bars
+Polarity
+Floor Animation
+Taper Edges @checkbox
+Taper high-end
+Power
+Threshold
+Ceiling
+Level Curve
+Treble Tilt
+Peak Spread
+Smooth Curve
+Min Freq
+Max Freq
+Attack
+Decay]]>
+          </StringValue>
+        </Constant>
+        <Array Name="SpecBandArrayResampled"/>
+        <Array Name="SmoothBand"/>
+        <Array Name="SpecBandExt"/>
+        <Array Name="SpecBandVSmoothBuffer"/>
+        <Variable Name="prevBands"/>
+      </Children>
+    </Group>
+    <Bitmap Name="Bitmap1">
+      <Producers>
+        <BitmapCells PointsPlacement="2" UsedMetrics="4" RandomSeed="67" BorderPixels="0" PointCount="24"/>
+      </Producers>
+    </Bitmap>
+    <Constant Name="AuthorInfo" Type="2" StringValue="Claude, Jalmaan (based on StevenM,Dubswitcher,Youlean)"/>
+  </Content>
+</ZApplication>

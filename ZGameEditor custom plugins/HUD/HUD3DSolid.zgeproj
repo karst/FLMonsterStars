@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<ZApplication Name="App" Caption="HUD 3D Solid" CameraPosition="0 0 8" Camera="MainCamera" MouseVisible="255" UseStencilBuffer="255" FileVersion="2">
+  <Comment>
+<![CDATA[HUD 3D Solid
+A solid colour square displayed in 3D. Based on HUD 3D by Rado1, but instead of an image or the previous effect output it draws a plain square in the colour set by Red, Green and Blue.
+The layer sliders and the content / source sliders are removed. It never takes the Post-effect input.
+
+Parameters:
+Red - red of the square
+Green - green of the square
+Blue - blue of the square
+Alpha - transparency of the canvas
+Premult alpha - normal or pre-multiplied alpha mode
+Position X - X position of canvas
+Position Y - Y position of canvas
+Position Z - Z position of canvas
+Relative X - relative X position of canvas
+Relative Y - relative Y position of canvas
+Relative Z - relative Z position of canvas
+Rotation X - X rotation of canvas
+Rotation Y - Y rotation of canvas
+Rotation Z - Z rotation of canvas
+Width - width of canvas
+Height - height of canvas (same as Width = a square)
+Scale - scale of canvas
+Z buffer - switch Z buffer on/off
+Perspective - perspective or orthogonal projection]]>
+  </Comment>
+  <OnLoaded>
+    <ZExternalLibrary ModuleName="ZGameEditor Visualizer">
+      <Source>
+<![CDATA[// ZGameEditor Visualizer built-in functions
+
+void ZgeVizSetEnablePostProcess(xptr Handle,int Layer, int Value) { }]]>
+      </Source>
+    </ZExternalLibrary>
+    <ZLibrary Comment="Effect interface">
+      <Source>
+<![CDATA[const string AuthorInfo = "Claude, Jalmaan (based on HUD 3D by Rado1)";
+const int FLNoDepthClear = 0;
+
+// PARAMETERS
+
+const string ParamHelpConst =
+"Red\n" +
+"Green\n" +
+"Blue\n" +
+"Alpha\n" +
+"Premult alpha @checkbox\n" +
+"Position X\n" +
+"Position Y\n" +
+"Position Z\n" +
+"Relative X\n" +
+"Relative Y\n" +
+"Relative Z\n" +
+"Rotation X\n" +
+"Rotation Y\n" +
+"Rotation Z\n" +
+"Width\n" +
+"Height\n" +
+"Scale\n" +
+"Z buffer @checkbox\n" +
+"Perspective @checkbox";
+
+const int
+  P_R = 0,
+  P_G = 1,
+  P_B = 2,
+  P_ALPHA = 3,
+  P_PREMULT_ALPHA = 4,
+  P_POS_X = 5,
+  P_POS_Y = 6,
+  P_POS_Z = 7,
+  P_REL_X = 8,
+  P_REL_Y = 9,
+  P_REL_Z = 10,
+  P_ROT_X = 11,
+  P_ROT_Y = 12,
+  P_ROT_Z = 13,
+  P_WIDTH = 14,
+  P_HEIGHT = 15,
+  P_SCALE = 16,
+  P_ZBUFFER = 17,
+  P_PERSPECTIVE = 18;
+
+xptr FLPluginHandle;
+int LayerNr;]]>
+      </Source>
+    </ZLibrary>
+    <ZLibrary Comment="Globals">
+      <Source>
+<![CDATA[const float SCALE_FACTOR = 13.264;
+
+int PrevSource;]]>
+      </Source>
+    </ZLibrary>
+    <ZExpression Comment="Init" Expression="PrevSource = -1;"/>
+  </OnLoaded>
+  <OnUpdate>
+    <ZExpression>
+      <Expression>
+<![CDATA[// never use the Post-effect input (this is what "IMAGE SRC" did in HUD 3D): switch post processing off once
+if (PrevSource != 0) {
+  ZgeVizSetEnablePostProcess(FLPluginHandle, LayerNr, 0);
+  PrevSource = 0;
+}
+
+// colour and blending
+vec3 cOut;
+cOut[0] = Parameters[P_R];
+cOut[1] = Parameters[P_G];
+cOut[2] = Parameters[P_B];
+uCol = cOut;
+uAlpha = 1.0 - Parameters[P_ALPHA];
+
+if (Parameters[P_PREMULT_ALPHA]) {
+  SolidMaterial.Blend = 6;
+} else {
+  SolidMaterial.Blend = 1;
+}
+SolidMaterial.ZBuffer = Parameters[P_ZBUFFER];
+
+// canvas transformation
+
+CanvasTrans.Translate.X = (Parameters[P_POS_X] - 0.5) * 15;
+CanvasTrans.Translate.Y = (0.5 - Parameters[P_POS_Y]) * 15;
+CanvasTrans.Translate.Z = (Parameters[P_POS_Z] - 0.5) * 15;
+
+LocalTrans.Translate.X = (Parameters[P_REL_X] - 0.5) * 15;
+LocalTrans.Translate.Y = (0.5 - Parameters[P_REL_Y]) * 15;
+LocalTrans.Translate.Z = (Parameters[P_REL_Z] - 0.5) * 15;
+
+CanvasTrans.Rotate.X = (Parameters[P_ROT_X] - 0.5);
+CanvasTrans.Rotate.Y = (Parameters[P_ROT_Y] - 0.5);
+CanvasTrans.Rotate.Z = (0.5 - Parameters[P_ROT_Z]);
+
+// Width = Height gives a square
+Canvas.Scale.X = Parameters[P_WIDTH] * SCALE_FACTOR;
+Canvas.Scale.Y = Parameters[P_HEIGHT] * SCALE_FACTOR;
+@RefreshContent(Component: Canvas);
+
+CanvasTrans.Scale = Parameters[P_SCALE];
+
+// camera
+
+MainCamera.Kind = 1 - Parameters[P_PERSPECTIVE];]]>
+      </Expression>
+    </ZExpression>
+  </OnUpdate>
+  <OnRender>
+    <UseMaterial Material="SolidMaterial"/>
+    <RenderTransform Name="CanvasTrans"/>
+    <RenderTransform Name="LocalTrans"/>
+    <RenderMesh Mesh="CanvasMesh"/>
+  </OnRender>
+  <Content>
+    <Array Name="Parameters" SizeDim1="19" Persistent="255">
+      <Values>
+<![CDATA[78DA636068B067806338B0270D43F40300FD4306B0]]>
+      </Values>
+    </Array>
+    <Camera Name="MainCamera" Position="0 0 8" OrthoZoom="2"/>
+    <Variable Name="uAlpha"/>
+    <Variable Name="uCol" Type="7"/>
+    <Shader Name="SolidShader">
+      <VertexShaderSource>
+<![CDATA[void main() {
+  gl_Position = ftransform();
+}]]>
+      </VertexShaderSource>
+      <FragmentShaderSource>
+<![CDATA[uniform float alpha;
+uniform vec3 col;
+
+void main() {
+  gl_FragColor = vec4(col, alpha);
+  gl_FragDepth = alpha < 0.01 ? 1.0 : gl_FragCoord.z;
+}]]>
+      </FragmentShaderSource>
+      <UniformVariables>
+        <ShaderVariable VariableName="alpha" VariableRef="uAlpha"/>
+        <ShaderVariable VariableName="col" VariableRef="uCol"/>
+      </UniformVariables>
+    </Shader>
+    <Material Name="SolidMaterial" Shading="1" Light="0" Blend="1" DrawBackFace="255" Shader="SolidShader"/>
+    <Mesh Name="CanvasMesh" Comment="NoCustom">
+      <Producers>
+        <MeshBox Name="Canvas" Grid2DOnly="255"/>
+      </Producers>
+    </Mesh>
+  </Content>
+</ZApplication>

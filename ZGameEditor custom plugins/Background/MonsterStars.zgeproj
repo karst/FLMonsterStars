@@ -1,0 +1,481 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<ZApplication Name="App" Caption="MonsterStars" ScreenMode="0" CameraPosition="0 0 21" ClipFar="999" FileVersion="2" PreviewClearColor="0 0 0 1">
+  <Comment>
+<![CDATA[MonsterStars - stars, confetti and fog for a Monstercat style background.
+Based on ItsFullOfStars and FogMachine by Jph Wacheski.
+
+Spawn Location: Left (moves east, default), Bottom (moves north), Right (moves west), Top (moves south).
+Everything is born OFF SCREEN on that side and flies / drifts away from it.
+Spawn Center: where along that edge the stars and confetti are born (0.5 = the middle).
+Particle speed follows the bass: speed = 0.5 + 4.5 * bass (Bass Reactivity 1 = exactly that).
+Confetti Preset / Fog Preset: Custom uses the RGB sliders, any other entry overrides them.
+
+Parameters (in order):
+[0] Confetti Preset
+[1] Confetti Red
+[2] Confetti Green
+[3] Confetti Blue
+[4] Confetti Amount
+[5] Confetti Size
+[6] Star Amount
+[7] Star Size
+[8] Star Brightness
+[9] Fog Preset
+[10] Fog Red
+[11] Fog Green
+[12] Fog Blue
+[13] Fog Saturation
+[14] Fog Brightness
+[15] Fog Thickness
+[16] Fog Size
+[17] Fog Amount
+[18] Spawn Location
+[19] Spawn Center
+[20] Spawn Spread
+[21] Fan Angle
+[22] Spawn Distance
+[23] Speed
+[24] Bass Reactivity
+[25] Bass Sensitivity
+[26] Alpha]]>
+  </Comment>
+  <OnLoaded>
+    <SpawnModel Model="o_core"/>
+  </OnLoaded>
+  <Content>
+    <Bitmap Name="b_dot" Width="32" Height="32" Filter="2">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float d = sqrt(pow(x-.5,2)+pow(y-.5,2))*2.0;
+float a = (1.0-d)*2.2;
+if (a > 1.0) a = 1.0;
+if (a < 0.0) a = 0.0;
+pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=a;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_dot" Shading="1" Light="0" Blend="2" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_dot" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Bitmap Name="b_spec" Width="16" Height="16" Filter="2">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float temp;
+temp=(pow(x-.48,2)+pow(y-.49,2))*6;
+temp=temp+noise2(x*4,y*4);
+
+pixel.R=1-temp;
+pixel.G=1-temp;
+pixel.B=1-temp;
+pixel.A=.8-temp;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_fog" Shading="1" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_spec" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Array Name="p_holder" Dimensions="1" SizeDim1="540" SizeDim2="8"/>
+    <Array Name="f_holder" Dimensions="1" SizeDim1="120" SizeDim2="9"/>
+    <Model Name="o_core">
+      <OnUpdate>
+        <ZExpression>
+          <Expression>
+<![CDATA[float dt = App.DeltaTime;
+if (dt > 0.1) dt = 0.1;
+float vw = app.ViewportWidth;
+float vh = app.ViewportHeight;
+if (vh < 1.0) vh = 1.0;
+halfH = 8.7;
+halfW = halfH * vw / vh;
+
+// bass level (kick / sub) from the low part of the spectrum
+int nb = SpecBandArray.SizeDim1;
+int b0 = floor(nb * 0.02);
+int b1 = floor(nb * 0.07) + 1;
+float bm = 0.0;
+for (int bi = b0; bi < b1; bi++)
+{
+   if (SpecBandArray[bi] > bm) bm = SpecBandArray[bi];
+}
+// only the low end counts, and a noise gate makes quiet sub = barely any movement
+bm = bm * (0.6 + 4.0 * Parameters[25]);
+bm = (bm - 0.15) / 0.85;
+if (bm < 0.0) bm = 0.0;
+if (bm > 1.0) bm = 1.0;
+if (bm > bassS)
+{
+   bassS = bassS + (bm - bassS) * 0.6;
+}
+else
+{
+   bassS = bassS + (bm - bassS) * 0.06;
+}
+float react = Parameters[24];
+// Monstercat: animationSpeed = 0.5 + 4.5 * bass
+float spdMul = (1.0 - react) + react * (0.5 + 4.5 * bassS);
+
+int scatter = 0;
+if (initDone == 0)
+{
+   initDone = 1;
+   scatter = 1;
+}
+float xr = Parameters[1];
+float xg = Parameters[2];
+float xb = Parameters[3];
+int pidx_xr = floor(Parameters[0] * 17.0 + 0.25);
+if (pidx_xr > 16) pidx_xr = 16;
+if (pidx_xr == 1) { xr = 242.0 / 255.0; xg = 25.0 / 255.0; xb = 4.0 / 255.0; } // Red
+if (pidx_xr == 2) { xr = 243.0 / 255.0; xg = 33.0 / 255.0; xb = 136.0 / 255.0; } // Pink
+if (pidx_xr == 3) { xr = 255.0 / 255.0; xg = 109.0 / 255.0; xb = 108.0 / 255.0; } // SalmonPink
+if (pidx_xr == 4) { xr = 234.0 / 255.0; xg = 140.0 / 255.0; xb = 0.0 / 255.0; } // Orange
+if (pidx_xr == 5) { xr = 229.0 / 255.0; xg = 217.0 / 255.0; xb = 0.0 / 255.0; } // Yellow
+if (pidx_xr == 6) { xr = 1.0 / 255.0; xg = 151.0 / 255.0; xb = 0.0 / 255.0; } // Lime
+if (pidx_xr == 7) { xr = 11.0 / 255.0; xg = 151.0 / 255.0; xb = 87.0 / 255.0; } // DarkGreen
+if (pidx_xr == 8) { xr = 28.0 / 255.0; xg = 171.0 / 255.0; xb = 179.0 / 255.0; } // Teal
+if (pidx_xr == 9) { xr = 0.0 / 255.0; xg = 126.0 / 255.0; xb = 231.0 / 255.0; } // Blue
+if (pidx_xr == 10) { xr = 39.0 / 255.0; xg = 63.0 / 255.0; xb = 214.0 / 255.0; } // ElectricBlue
+if (pidx_xr == 11) { xr = 154.0 / 255.0; xg = 152.0 / 255.0; xb = 252.0 / 255.0; } // Periwinkle
+if (pidx_xr == 12) { xr = 141.0 / 255.0; xg = 4.0 / 255.0; xb = 225.0 / 255.0; } // Purple
+if (pidx_xr == 13) { xr = 140.0 / 255.0; xg = 15.0 / 255.0; xb = 39.0 / 255.0; } // Maroon
+if (pidx_xr == 14) { xr = 193.0 / 255.0; xg = 193.0 / 255.0; xb = 193.0 / 255.0; } // Gray
+if (pidx_xr == 15) { xr = 255.0 / 255.0; xg = 255.0 / 255.0; xb = 255.0 / 255.0; } // White
+if (pidx_xr == 16) { xr = 0.0 / 255.0; xg = 0.0 / 255.0; xb = 0.0 / 255.0; } // Black
+partR = xr;
+partG = xg;
+partB = xb;
+float fr_ = Parameters[10];
+float fg_ = Parameters[11];
+float fb_ = Parameters[12];
+int pidx_fr_ = floor(Parameters[9] * 17.0 + 0.25);
+if (pidx_fr_ > 16) pidx_fr_ = 16;
+if (pidx_fr_ == 1) { fr_ = 242.0 / 255.0; fg_ = 25.0 / 255.0; fb_ = 4.0 / 255.0; } // Red
+if (pidx_fr_ == 2) { fr_ = 243.0 / 255.0; fg_ = 33.0 / 255.0; fb_ = 136.0 / 255.0; } // Pink
+if (pidx_fr_ == 3) { fr_ = 255.0 / 255.0; fg_ = 109.0 / 255.0; fb_ = 108.0 / 255.0; } // SalmonPink
+if (pidx_fr_ == 4) { fr_ = 234.0 / 255.0; fg_ = 140.0 / 255.0; fb_ = 0.0 / 255.0; } // Orange
+if (pidx_fr_ == 5) { fr_ = 229.0 / 255.0; fg_ = 217.0 / 255.0; fb_ = 0.0 / 255.0; } // Yellow
+if (pidx_fr_ == 6) { fr_ = 1.0 / 255.0; fg_ = 151.0 / 255.0; fb_ = 0.0 / 255.0; } // Lime
+if (pidx_fr_ == 7) { fr_ = 11.0 / 255.0; fg_ = 151.0 / 255.0; fb_ = 87.0 / 255.0; } // DarkGreen
+if (pidx_fr_ == 8) { fr_ = 28.0 / 255.0; fg_ = 171.0 / 255.0; fb_ = 179.0 / 255.0; } // Teal
+if (pidx_fr_ == 9) { fr_ = 0.0 / 255.0; fg_ = 126.0 / 255.0; fb_ = 231.0 / 255.0; } // Blue
+if (pidx_fr_ == 10) { fr_ = 39.0 / 255.0; fg_ = 63.0 / 255.0; fb_ = 214.0 / 255.0; } // ElectricBlue
+if (pidx_fr_ == 11) { fr_ = 154.0 / 255.0; fg_ = 152.0 / 255.0; fb_ = 252.0 / 255.0; } // Periwinkle
+if (pidx_fr_ == 12) { fr_ = 141.0 / 255.0; fg_ = 4.0 / 255.0; fb_ = 225.0 / 255.0; } // Purple
+if (pidx_fr_ == 13) { fr_ = 140.0 / 255.0; fg_ = 15.0 / 255.0; fb_ = 39.0 / 255.0; } // Maroon
+if (pidx_fr_ == 14) { fr_ = 193.0 / 255.0; fg_ = 193.0 / 255.0; fb_ = 193.0 / 255.0; } // Gray
+if (pidx_fr_ == 15) { fr_ = 255.0 / 255.0; fg_ = 255.0 / 255.0; fb_ = 255.0 / 255.0; } // White
+if (pidx_fr_ == 16) { fr_ = 0.0 / 255.0; fg_ = 0.0 / 255.0; fb_ = 0.0 / 255.0; } // Black
+// fog colour: RGB (or preset) -> HSV-style saturation around its pure hue -> scaled to the brightness value
+float fmx = fr_;
+if (fg_ > fmx) fmx = fg_;
+if (fb_ > fmx) fmx = fb_;
+float fmn = fr_;
+if (fg_ < fmn) fmn = fg_;
+if (fb_ < fmn) fmn = fb_;
+float fS = Parameters[13];
+float fV = Parameters[14];
+float nr = 0.0;
+float ng = 0.0;
+float nbl = 0.0;
+if (fmx > 0.0001)
+{
+   nr = fr_ / fmx;
+   ng = fg_ / fmx;
+   nbl = fb_ / fmx;
+   float mn = fmn / fmx;
+   float hr = nr;
+   float hg = ng;
+   float hb = nbl;
+   if (mn < 0.9999)
+   {
+      hr = (nr - mn) / (1.0 - mn);
+      hg = (ng - mn) / (1.0 - mn);
+      hb = (nbl - mn) / (1.0 - mn);
+   }
+   nr = (1.0 - fS) + fS * hr;
+   ng = (1.0 - fS) + fS * hg;
+   nbl = (1.0 - fS) + fS * hb;
+}
+fogR = nr * fV;
+fogG = ng * fV;
+fogB = nbl * fV;
+starActive = floor(Parameters[6] * 500);
+confActive = floor(Parameters[4] * 40);
+// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south)
+int side = floor(Parameters[18] * 4.0 + 0.25);
+if (side > 3) side = 3;
+float dirX = 1.0;
+float dirY = 0.0;
+float vert = 0.0;
+if (side == 1) { dirX = 0.0; dirY = 1.0; vert = 1.0; }
+if (side == 2) { dirX = -1.0; dirY = 0.0; }
+if (side == 3) { dirX = 0.0; dirY = -1.0; vert = 1.0; }
+float halfDir = halfW;
+float halfLat = halfH;
+if (vert > 0.5)
+{
+   halfDir = halfH;
+   halfLat = halfW;
+}
+float latX = vert;
+float latY = 1.0 - vert;
+float spawnMul = 1.04 + Parameters[22] * 0.5;
+float fanMax = Parameters[21] * 1.2217;
+float spawnC = (Parameters[19] - 0.5) * 2.0 * halfLat;
+float spawnSpread = Parameters[20] * halfLat * 1.1;
+float baseSpd = 0.1 + Parameters[23] * 3.0;
+for (int i = 0; i < 540; i++)
+{
+   int respawn = scatter;
+   if (scatter == 0)
+   {
+      float cf = 0.4;
+      if (i >= 500) cf = 1.0;
+      p_holder[i,0] += p_holder[i,2] * baseSpd * cf * spdMul * dt;
+      p_holder[i,1] += p_holder[i,3] * baseSpd * cf * spdMul * dt;
+      float pdir = p_holder[i,0] * dirX + p_holder[i,1] * dirY;
+      float plat = p_holder[i,0] * latX + p_holder[i,1] * latY;
+      if (pdir > halfDir * 1.08) respawn = 1;
+      if (plat > halfLat * 1.15) respawn = 1;
+      if (plat < -halfLat * 1.15) respawn = 1;
+   }
+   if (respawn == 1)
+   {
+      // born OFF SCREEN on the chosen side, flying away from it
+      float ang = (rnd() * 2.0 - 1.0) * fanMax;
+      float dep = 0.35 + 0.65 * rnd();
+      float pd = -halfDir * spawnMul;
+      float pl = spawnC + (rnd() * 2.0 - 1.0) * spawnSpread;
+      p_holder[i,0] = dirX * pd + latX * pl;
+      p_holder[i,1] = dirY * pd + latY * pl;
+      p_holder[i,2] = (dirX * cos(ang) - dirY * sin(ang)) * dep;
+      p_holder[i,3] = (dirX * sin(ang) + dirY * cos(ang)) * dep;
+      p_holder[i,4] = (0.5 + rnd()) * (0.55 + 0.45 * dep);
+      p_holder[i,5] = rnd();
+      p_holder[i,6] = side * 0.25 + ang / 6.28318;
+      if (scatter == 1)
+      {
+         // very first frame only: fill the whole screen so it does not start empty
+         p_holder[i,0] = (rnd() * 2.0 - 1.0) * halfW;
+         p_holder[i,1] = (rnd() * 2.0 - 1.0) * halfH;
+      }
+   }
+}
+float fogSpd = (0.2 + Parameters[23] * 1.5) * (1.0 + react * bassS * 0.8);
+fogActive = floor(Parameters[17] * 120.0);
+for (int fi = 0; fi < 120; fi++)
+{
+   int fdead = scatter;
+   if (scatter == 0)
+   {
+      f_holder[fi,5] += dt;
+      f_holder[fi,0] += f_holder[fi,2] * fogSpd * dt;
+      f_holder[fi,1] += f_holder[fi,3] * fogSpd * dt;
+      float fpos = f_holder[fi,0] * dirX + f_holder[fi,1] * dirY;
+      if (f_holder[fi,5] > f_holder[fi,6]) fdead = 1;
+      if (fpos > halfDir * 1.3) fdead = 1;
+   }
+   if (fdead == 1)
+   {
+      // born off screen on the chosen side (a bit further out), then drifts away from it
+      f_holder[fi,6] = 36.0 + 24.0 * rnd();
+      f_holder[fi,5] = 0.0;
+      float fpd = -halfDir * (0.2 + 1.1 * rnd());
+      // born around the centre of the edge (Spawn Center), not spread over the whole edge
+      float fpl = spawnC + (rnd() + rnd() - 1.0) * halfLat * 0.8;
+      float fv = 0.5 + 0.8 * rnd();
+      float fsd = (rnd() - 0.5) * 0.2;
+      f_holder[fi,0] = dirX * fpd + latX * fpl;
+      f_holder[fi,1] = dirY * fpd + latY * fpl;
+      f_holder[fi,2] = dirX * fv + latX * fsd;
+      f_holder[fi,3] = dirY * fv + latY * fsd;
+      f_holder[fi,4] = 0.6 + 0.8 * rnd();
+      f_holder[fi,7] = rnd();
+      if (scatter == 1)
+      {
+         f_holder[fi,5] = rnd() * f_holder[fi,6];
+         f_holder[fi,0] = (rnd() * 2.0 - 1.0) * halfW;
+         f_holder[fi,1] = (rnd() * 2.0 - 1.0) * halfH;
+      }
+   }
+   // fog is strongest in the middle of its travel and fades out towards both edges
+   float fq = (f_holder[fi,0] * dirX + f_holder[fi,1] * dirY) / (halfDir * 1.2);
+   float fenv = 1.0 - fq * fq;
+   if (fenv < 0.0) fenv = 0.0;
+   f_holder[fi,8] = fenv;
+}
+]]>
+          </Expression>
+        </ZExpression>
+      </OnUpdate>
+      <OnRender>
+        <UseMaterial Material="m_fog"/>
+        <Repeat Name="fog_iter" Count="120">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int fi = fog_iter.iteration;
+float life = f_holder[fi,6];
+if (life < 0.1) life = 1.0;
+float fage = f_holder[fi,5];
+float fin = fage / 3.0;
+if (fin > 1.0) fin = 1.0;
+float fout = (life - fage) / (0.25 * life);
+if (fout > 1.0) fout = 1.0;
+if (fout < 0.0) fout = 0.0;
+float fa = fin * fout;
+fa = fa * fa * (3.0 - 2.0 * fa);
+fa = fa * f_holder[fi,8];
+if (fi >= fogActive) fa = 0.0;
+float fs = f_holder[fi,4] * (3.0 + Parameters[16] * 12.0) * (0.55 + 0.45 * fin) * (1.0 + 0.35 * bassS * Parameters[24]);
+fog_t.Translate.x = f_holder[fi,0];
+fog_t.Translate.y = f_holder[fi,1];
+fog_t.Scale.x = fs;
+fog_t.Scale.y = fs;
+fog_t.Rotate.z = f_holder[fi,7] + f_holder[fi,5] * 0.01;
+fog_c.Color.R = fogR;
+fog_c.Color.G = fogG;
+fog_c.Color.B = fogB;
+fog_c.Color.A = fa * Parameters[15] * 0.35 * (1.0 - Parameters[26]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="fog_c" Color="1 1 1 0.2"/>
+            <RenderTransformGroup Name="fog_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <UseMaterial Material="m_dot"/>
+        <Repeat Name="star_iter" Count="500">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = star_iter.iteration + 0;
+float act = 0.0;
+if (star_iter.iteration < starActive) act = 1.0;
+float tw = 0.7 + 0.3 * sin(app.time * (0.8 + 2.0 * p_holder[i,5]) + p_holder[i,5] * 40.0);
+float bs = p_holder[i,4] * (0.025 + 0.14 * Parameters[7]);
+float st = 0.0;
+star_t.Translate.x = p_holder[i,0];
+star_t.Translate.y = p_holder[i,1];
+star_t.Scale.x = bs * (1.0 + st * 2.8);
+star_t.Scale.y = bs * (1.0 - st * 0.55);
+star_t.Rotate.z = p_holder[i,6] * st;
+star_c.Color.R = 1.0;
+star_c.Color.G = 1.0;
+star_c.Color.B = 1.0;
+star_c.Color.A = act * tw * (Parameters[8]) * (1.0) * (1.0 - Parameters[26]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="star_c" Color="1 1 1 1"/>
+            <RenderTransformGroup Name="star_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <Repeat Name="conf_iter" Count="40">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = conf_iter.iteration + 500;
+float act = 0.0;
+if (conf_iter.iteration < confActive) act = 1.0;
+float tw = 1.0;
+float bs = p_holder[i,4] * (0.02 + 0.10 * Parameters[5]);
+float st = 0.85;
+conf_t.Translate.x = p_holder[i,0];
+conf_t.Translate.y = p_holder[i,1];
+conf_t.Scale.x = bs * (1.0 + st * 2.8);
+conf_t.Scale.y = bs * (1.0 - st * 0.55);
+conf_t.Rotate.z = p_holder[i,6] * st;
+conf_c.Color.R = partR;
+conf_c.Color.G = partG;
+conf_c.Color.B = partB;
+conf_c.Color.A = act * tw * (1.0) * (1.0) * (1.0 - Parameters[26]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="conf_c" Color="1 1 1 1"/>
+            <RenderTransformGroup Name="conf_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+      </OnRender>
+    </Model>
+    <Variable Name="halfW"/>
+    <Variable Name="halfH"/>
+    <Variable Name="bassS"/>
+    <Variable Name="partR"/>
+    <Variable Name="partG"/>
+    <Variable Name="partB"/>
+    <Variable Name="fogR"/>
+    <Variable Name="fogG"/>
+    <Variable Name="fogB"/>
+    <Variable Name="initDone" Type="1"/>
+    <Variable Name="starActive" Type="1"/>
+    <Variable Name="fogActive" Type="1"/>
+    <Variable Name="confActive" Type="1"/>
+    <Array Name="Parameters" SizeDim1="27" Persistent="255">
+      <Values>
+<![CDATA[78DA636068B07BFD2ACBBEB787C79E0108D2D2D2807483DDD9333EF6B366CE04D30C686A40E20B0ECCB73D7B8607A8461228E60052630B94B28761901A63E3CD764071301BA40F00CA05219A]]>
+      </Values>
+    </Array>
+    <Constant Name="ParamHelpConst" Type="2">
+      <StringValue>
+<![CDATA[Confetti Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Confetti Red
+Confetti Green
+Confetti Blue
+Confetti Amount
+Confetti Size
+Star Amount
+Star Size
+Star Brightness
+Fog Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Fog Red
+Fog Green
+Fog Blue
+Fog Saturation
+Fog Brightness
+Fog Thickness
+Fog Size
+Fog Amount
+Spawn Location @list: Left,Bottom,Right,Top
+Spawn Center
+Spawn Spread
+Fan Angle
+Spawn Distance
+Speed
+Bass Reactivity
+Bass Sensitivity
+Alpha]]>
+      </StringValue>
+    </Constant>
+    <Array Name="SpecBandArray"/>
+    <Constant Name="AuthorInfo" Type="2">
+      <StringValue>
+<![CDATA[Claude, Jalmaan
+Based on ItsFullOfStars / FogMachine by Jph Wacheski
+http://jph_wacheski.itch.io/
+Modded for a Monstercat-style look]]>
+      </StringValue>
+    </Constant>
+  </Content>
+</ZApplication>
