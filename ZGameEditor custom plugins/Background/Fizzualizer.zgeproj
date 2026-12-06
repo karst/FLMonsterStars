@@ -56,7 +56,7 @@ pixel.A=1;]]>
         <MaterialTexture Texture="b_solid" TexCoords="1"/>
       </Textures>
     </Material>
-    <Bitmap Name="b_grain" Width="256" Height="8" Filter="1">
+    <Bitmap Name="b_grain" Width="128" Height="4" Filter="1">
       <Producers>
         <BitmapExpression>
           <Expression>
@@ -97,6 +97,54 @@ pixel.A=a;]]>
         <MaterialTexture Texture="b_dot" TexCoords="1"/>
       </Textures>
     </Material>
+    <Bitmap Name="b_bell" Width="64" Height="256" Filter="2">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float t = 1.0 - abs(2.0 * x - 1.0);
+float a = pow(t, 2.2);
+float e = y;
+if (e > 0.5) e = 1.0 - e;
+float tp = e / 0.12;
+if (tp > 1.0) tp = 1.0;
+tp = tp * tp * (3.0 - 2.0 * tp);
+pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=a * tp;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_bell" Shading="1" Light="0" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_bell" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Bitmap Name="b_bell2" Width="256" Height="64" Filter="2">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float t = 1.0 - abs(2.0 * y - 1.0);
+float a = pow(t, 2.2);
+float e = x;
+if (e > 0.5) e = 1.0 - e;
+float tp = e / 0.12;
+if (tp > 1.0) tp = 1.0;
+tp = tp * tp * (3.0 - 2.0 * tp);
+pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=a * tp;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_bell2" Shading="1" Light="0" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_bell2" TexCoords="1"/>
+      </Textures>
+    </Material>
     <Array Name="p_holder" Dimensions="1" SizeDim1="208" SizeDim2="8"/>
     <Array Name="g_hold" Dimensions="1" SizeDim1="20" SizeDim2="3"/>
     <Model Name="o_core">
@@ -132,9 +180,18 @@ else
 {
    bassS = bassS + (bm - bassS) * 0.06;
 }
+if (bm > frmS)
+{
+   frmS = frmS + (bm - frmS) * 0.8;
+}
+else
+{
+   frmS = frmS + (bm - frmS) * 0.2;
+}
 float react = Parameters[20];
 // Monstercat: animationSpeed = 0.5 + 4.5 * bass
 float spdMul = (1.0 - react) + react * (0.5 + 4.5 * bassS);
+gAcc = gAcc + dt * spdMul;
 
 int scatter = 0;
 if (initDone == 0)
@@ -302,7 +359,7 @@ if (v > 1.0) v = 1.0;
 if (v < 0.0) v = 0.0;
 vig_t.Translate.y = halfH * (1.0 - 2.0 * t);
 vig_t.Scale.x = halfW * 2.4;
-vig_t.Scale.y = halfH * 2.0 * 0.24 / 24.0 * 1.04;
+vig_t.Scale.y = halfH * 2.0 * 0.24 / 24.0;
 vig_c.Color.R = baseR;
 vig_c.Color.G = baseG;
 vig_c.Color.B = baseB;
@@ -322,21 +379,21 @@ vig_c.Color.A = 0.085 * v * v * (1.0 - Parameters[22]);]]>
             <ZExpression>
               <Expression>
 <![CDATA[int i = grad_iter.iteration;
-float gs = Parameters[6] - 0.09 * bassS * Parameters[20];
+float gs = Parameters[6] - 0.012 * bassS * Parameters[20];
 if (gs < 0.05) gs = 0.05;
 float span = 1.08 - gs;
 float t = gs + (i + 0.5) / 96.0 * span;
 float u = (t - gs) / (1.0 - gs);
 if (u > 0.999) u = 0.999;
 if (u < 0.0) u = 0.0;
-float a = 1.0 - pow(1.0 - u, 2.4);
+float a = 1.0 - pow(1.0 - u, 3.4);
 float mx = 0.05 + 0.35 * u;
 grad_t.Translate.y = halfH * (1.0 - 2.0 * t);
 grad_t.Scale.x = halfW * 2.4;
-grad_t.Scale.y = halfH * 2.0 * span / 96.0 * 1.04;
-grad_c.Color.R = baseR * (1.0 - mx) + 0.6 * mx;
-grad_c.Color.G = baseG * (1.0 - mx) + 0.6 * mx;
-grad_c.Color.B = baseB * (1.0 - mx) + 0.6 * mx;
+grad_t.Scale.y = halfH * 2.0 * span / 96.0;
+grad_c.Color.R = baseR * (1.0 - mx) + 0.45 * mx;
+grad_c.Color.G = baseG * (1.0 - mx) + 0.45 * mx;
+grad_c.Color.B = baseB * (1.0 - mx) + 0.45 * mx;
 grad_c.Color.A = a * Parameters[7] * (1.0 - Parameters[22]);]]>
               </Expression>
             </ZExpression>
@@ -348,79 +405,102 @@ grad_c.Color.A = a * Parameters[7] * (1.0 - Parameters[22]);]]>
             </RenderTransformGroup>
           </OnIteration>
         </Repeat>
-        <UseMaterial Material="m_grain"/>
-        <Repeat Name="grain_iter" Count="20">
+        <UseMaterial Material="m_dota"/>
+        <Repeat Name="grain_iter" Count="4800">
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int r = grain_iter.iteration;
-float tileH = 0.26;
-float tileW = 8.3;
-float gu = (r + 0.5) / 20.0;
-float gst = 1.0 - gu;
-gst = gst * gst;
-float fl = g_hold[r,1];
-float startX = -halfW - tileW * (0.1 + 0.9 * g_hold[r,0]) + tileW * 0.5;
-if (fl < 0.0) startX = halfW + tileW * (0.1 + 0.9 * g_hold[r,0]) - tileW * 0.5;
-grain_row.Translate.x = startX;
-grain_row.Translate.y = -halfH - 0.1 + (r + 0.5) * tileH;
-grain_row.Scale.x = tileW * fl;
-grain_row.Scale.y = tileH * g_hold[r,2];
-grain_c.Color.R = 0.65 + 0.35 * baseR;
-grain_c.Color.G = 0.65 + 0.35 * baseG;
-grain_c.Color.B = 0.65 + 0.35 * baseB;
-grain_c.Color.A = gst * Parameters[8] * 0.9 * (1.0 - Parameters[22]);]]>
+<![CDATA[int gi = grain_iter.iteration;
+float q2 = sin(gi * 91.345 + 5.0) * 43758.5453;
+q2 = q2 - floor(q2);
+float q3 = sin(gi * 47.713 + 9.0) * 24634.6345;
+q3 = q3 - floor(q3);
+float zoneH = halfH * 2.0 * 0.46;
+float ur = q2 + gAcc * 0.1 * (0.5 + q3) / zoneH;
+float cyc = floor(ur);
+float u = ur - cyc;
+float sd = gi + cyc * 173.31;
+float h1 = sin(sd * 127.1 + 311.7) * 43758.5453;
+h1 = h1 - floor(h1);
+float h4 = sin(sd * 269.5 + 183.3) * 43758.5453;
+h4 = h4 - floor(h4);
+float h5 = sin(sd * 419.2 + 371.9) * 43758.5453;
+h5 = h5 - floor(h5);
+float h6 = sin(sd * 53.7 + 12.1) * 43758.5453;
+h6 = h6 - floor(h6);
+float sz = 0.055 + 0.06 * h4;
+grain_t.Translate.x = -halfW + h1 * halfW * 2.0 + sin(gAcc * 0.2 + h6 * 40.0) * 0.12;
+grain_t.Translate.y = -halfH + u * zoneH;
+grain_t.Scale.x = sz;
+grain_t.Scale.y = sz;
+float dk = 0.0;
+if (h5 > 0.62) dk = 1.0;
+float tw = 0.55 + 0.45 * sin(gAcc * 1.0 + h6 * 60.0);
+float fa = 1.0 - u;
+fa = fa * (0.4 + 0.6 * fa);
+grain_c.Color.R = 1.0 + (baseR * 0.35 - 1.0) * dk;
+grain_c.Color.G = 1.0 + (baseG * 0.35 - 1.0) * dk;
+grain_c.Color.B = 1.0 + (baseB * 0.35 - 1.0) * dk;
+grain_c.Color.A = fa * tw * Parameters[8] * 0.8 * (1.0 - Parameters[22]);]]>
               </Expression>
             </ZExpression>
             <RenderSetColor Name="grain_c" Color="1 1 1 0.3"/>
-            <RenderTransformGroup Name="grain_row" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+            <RenderTransformGroup Name="grain_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
               <Children>
-                <Repeat Name="gcol_iter" Count="5">
-                  <OnIteration>
-                    <RenderSprite/>
-                    <RenderTransform Translate="1 0 0"/>
-                  </OnIteration>
-                </Repeat>
+                <RenderSprite/>
               </Children>
             </RenderTransformGroup>
           </OnIteration>
         </Repeat>
-        <UseMaterial Material="m_solid"/>
-        <Repeat Name="glow_iter" Count="160">
+        <UseMaterial Material="m_bell2"/>
+        <Repeat Name="frb" Count="2">
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int gi = glow_iter.iteration;
-int gside = floor(gi / 40.0);
-int gk = gi - gside * 40;
-float gd = halfH * 0.3;
-float gh = gd / 40.0;
-float gc = (gk + 0.5) * gh;
-float gfade = 1.0 - (gk + 0.5) / 40.0;
-gfade = gfade * gfade * gfade;
-glow_t.Translate.x = 0.0;
-glow_t.Translate.y = 0.0;
-glow_t.Scale.x = halfW * 2.4;
-glow_t.Scale.y = gh * 1.15;
-if (gside == 0) glow_t.Translate.y = halfH - gc;
-if (gside == 1) glow_t.Translate.y = -halfH + gc;
-if (gside >= 2)
-{
-   glow_t.Scale.x = gh * 1.15;
-   glow_t.Scale.y = halfH * 2.4;
-   if (gside == 2) glow_t.Translate.x = -halfW + gc;
-   if (gside == 3) glow_t.Translate.x = halfW - gc;
-}
-// a soft edge glow: a quiet base level plus a part that follows the sub, scaled by Bass Reactivity
-float gstr = Parameters[10] * (0.3 + 1.4 * Parameters[20] * bassS);
-glow_c.Color.R = 0.45 * baseR + 0.55;
-glow_c.Color.G = 0.45 * baseG + 0.55;
-glow_c.Color.B = 0.45 * baseB + 0.55;
-glow_c.Color.A = clamp(gfade * gstr * 0.6, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
+<![CDATA[int k = frb.iteration;
+float rr = halfH * 0.28;
+frb_t.Translate.x = 0.0;
+frb_t.Translate.y = halfH;
+if (k == 1) frb_t.Translate.y = 0.0;
+frb_t.Scale.x = halfW * 2.8;
+frb_t.Scale.y = rr * 2.0;
+float gstr = Parameters[10] * (0.22 + 1.1 * Parameters[20] * frmS);
+frb_c.Color.R = baseR * 1.15;
+frb_c.Color.G = baseG * 1.15;
+frb_c.Color.B = baseB * 1.15;
+frb_c.Color.A = clamp(0.15 * gstr, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
               </Expression>
             </ZExpression>
-            <RenderSetColor Name="glow_c" Color="1 1 1 0.05"/>
-            <RenderTransformGroup Name="glow_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+            <RenderSetColor Name="frb_c" Color="1 1 1 0.05"/>
+            <RenderTransformGroup Name="frb_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <UseMaterial Material="m_bell"/>
+        <Repeat Name="frs" Count="2">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int k = frs.iteration;
+float rr = halfH * 0.28;
+float hl = halfH * 2.08;
+frs_t.Translate.x = -halfW;
+if (k == 1) frs_t.Translate.x = halfW;
+frs_t.Translate.y = -halfH * 0.3 + hl;
+frs_t.Scale.x = rr * 2.0;
+frs_t.Scale.y = hl * 2.0;
+float gstr = Parameters[10] * (0.22 + 1.1 * Parameters[20] * frmS);
+frs_c.Color.R = baseR * 1.15;
+frs_c.Color.G = baseG * 1.15;
+frs_c.Color.B = baseB * 1.15;
+frs_c.Color.A = clamp(0.15 * gstr, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="frs_c" Color="1 1 1 0.05"/>
+            <RenderTransformGroup Name="frs_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
               <Children>
                 <RenderSprite/>
               </Children>
@@ -457,6 +537,7 @@ bokeh_c.Color.A = act * tw * (0.5 + 0.4 * p_holder[i,5]) * (0.75 + 0.5 * bassS *
             </RenderTransformGroup>
           </OnIteration>
         </Repeat>
+        <UseMaterial Material="m_dota"/>
         <Repeat Name="spark_iter" Count="48">
           <OnIteration>
             <ZExpression>
@@ -465,8 +546,8 @@ bokeh_c.Color.A = act * tw * (0.5 + 0.4 * p_holder[i,5]) * (0.75 + 0.5 * bassS *
 float act = 0.0;
 if (spark_iter.iteration < sparkActive) act = 1.0;
 float tw = 1.0;
-float bs = p_holder[i,4] * (0.04);
-float st = 0.6;
+float bs = p_holder[i,4] * 0.12;
+float st = 0.0;
 spark_t.Translate.x = p_holder[i,0];
 spark_t.Translate.y = p_holder[i,1];
 spark_t.Scale.x = bs * (1.0 + st * 2.8);
@@ -491,6 +572,8 @@ spark_c.Color.A = act * tw * (0.55 + 0.45 * p_holder[i,5]) * (1.0) * (1.0 - Para
     <Variable Name="halfW"/>
     <Variable Name="halfH"/>
     <Variable Name="bassS"/>
+    <Variable Name="frmS"/>
+    <Variable Name="gAcc"/>
     <Variable Name="baseR"/>
     <Variable Name="baseG"/>
     <Variable Name="baseB"/>
@@ -499,7 +582,7 @@ spark_c.Color.A = act * tw * (0.55 + 0.45 * p_holder[i,5]) * (1.0) * (1.0 - Para
     <Variable Name="sparkActive" Type="1"/>
     <Array Name="Parameters" SizeDim1="23" Persistent="255">
       <Values>
-<![CDATA[78DAABA8B0B0EFEBE5B56F6C68B079F430D19E81A1018819ECDF04FEB003B18D8D8D417C10B03F7BC6072C376BA624905E60076283D400F976B366CEB43336DE6C07E1CF04C9310000F17519B4]]>
+<![CDATA[78DAFBF8A1C0868181C1BEFF50A9EDD9333E760C0C0DF6203E0437D81B1B1B83D80CB3664A02D99BED10720BEC606A807276B366CEB45BE79E6807E1CF04C931000051EC16F4]]>
       </Values>
     </Array>
     <Constant Name="ParamHelpConst" Type="2">

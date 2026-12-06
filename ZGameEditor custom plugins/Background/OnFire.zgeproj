@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<ZApplication Name="App" Caption="On Fire" ScreenMode="0" CameraPosition="0 0 21" ClipFar="999" FileVersion="2" PreviewClearColor="0 0 0 1">
+  <Comment>
+<![CDATA[Fizzualizer - the purple gradient background with rising bokeh dots, sparkles and grain.
+Particles are born OFF SCREEN on the chosen side (default Bottom, moving north) and speed up with the bass.
+
+Color Preset: Custom uses Red/Green/Blue/Saturation/Lightness, any other entry overrides them.
+Gradient Start: where the colour begins (0 = top, 1 = bottom). Gradient Strength: how strong it is.
+Grain: the light speckle along the bottom. Background Opacity: 0 = transparent (default, layers underneath show through). Edge Glow: soft glow around the frame that follows the sub.
+Spawn Location: Left (moves east), Bottom (moves north), Right (moves west), Top (moves south).
+Spawn Center: where along that edge things are born. Spawn Spread: how much of the edge is used.
+
+Parameters (in order):
+[0] Color Preset
+[1] Red
+[2] Green
+[3] Blue
+[4] Saturation
+[5] Lightness
+[6] Gradient Start
+[7] Gradient Strength
+[8] Grain
+[9] Background Opacity
+[10] Edge Glow
+[11] Bokeh Amount
+[12] Bokeh Size
+[13] Sparkle Amount
+[14] Spawn Location
+[15] Spawn Center
+[16] Spawn Spread
+[17] Fan Angle
+[18] Spawn Distance
+[19] Speed
+[20] Bass Reactivity
+[21] Bass Sensitivity
+[22] Alpha
+Flame Height
+Flame Flicker]]>
+  </Comment>
+  <OnLoaded>
+    <SpawnModel Model="o_core"/>
+  </OnLoaded>
+  <Content>
+    <Bitmap Name="b_solid" Width="4" Height="4" Filter="1">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=1;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_solid" Shading="1" Light="0" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_solid" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Bitmap Name="b_grain" Width="256" Height="8" Filter="1">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float n = rnd();
+float a = 0.0;
+if (n > 0.7) a = 0.35 + 0.65 * rnd();
+pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=a;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_grain" Shading="1" Light="0" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_grain" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Bitmap Name="b_dot" Width="32" Height="32" Filter="2">
+      <Producers>
+        <BitmapExpression>
+          <Expression>
+<![CDATA[float d = sqrt(pow(x-.5,2)+pow(y-.5,2))*2.0;
+float a = (1.0-d)*2.2;
+if (a > 1.0) a = 1.0;
+if (a < 0.0) a = 0.0;
+pixel.R=1;
+pixel.G=1;
+pixel.B=1;
+pixel.A=a;]]>
+          </Expression>
+        </BitmapExpression>
+      </Producers>
+    </Bitmap>
+    <Material Name="m_dota" Shading="1" Light="0" Blend="1" ZBuffer="0">
+      <Textures>
+        <MaterialTexture Texture="b_dot" TexCoords="1"/>
+      </Textures>
+    </Material>
+    <Array Name="p_holder" Dimensions="1" SizeDim1="208" SizeDim2="8"/>
+    <Array Name="g_hold" Dimensions="1" SizeDim1="20" SizeDim2="3"/>
+    <Model Name="o_core">
+      <OnUpdate>
+        <ZExpression>
+          <Expression>
+<![CDATA[float dt = App.DeltaTime;
+if (dt > 0.1) dt = 0.1;
+float vw = app.ViewportWidth;
+float vh = app.ViewportHeight;
+if (vh < 1.0) vh = 1.0;
+halfH = 8.7;
+halfW = halfH * vw / vh;
+
+// bass level (kick / sub) from the low part of the spectrum
+int nb = SpecBandArray.SizeDim1;
+int b0 = floor(nb * 0.02);
+int b1 = floor(nb * 0.07) + 1;
+float bm = 0.0;
+for (int bi = b0; bi < b1; bi++)
+{
+   if (SpecBandArray[bi] > bm) bm = SpecBandArray[bi];
+}
+bm = bm * (0.6 + 4.0 * Parameters[21]);
+bm = (bm - 0.15) / 0.85;
+if (bm < 0.0) bm = 0.0;
+if (bm > 1.0) bm = 1.0;
+if (bm > bassS)
+{
+   bassS = bassS + (bm - bassS) * 0.6;
+}
+else
+{
+   bassS = bassS + (bm - bassS) * 0.06;
+}
+float react = Parameters[20];
+// Monstercat: animationSpeed = 0.5 + 4.5 * bass
+float spdMul = (1.0 - react) + react * (0.5 + 4.5 * bassS);
+
+int scatter = 0;
+if (initDone == 0)
+{
+   initDone = 1;
+   scatter = 1;
+}
+float cr = Parameters[1];
+float cg = Parameters[2];
+float cb = Parameters[3];
+int pidx_cr = floor(Parameters[0] * 17.0 + 0.25);
+if (pidx_cr > 16) pidx_cr = 16;
+if (pidx_cr == 1) { cr = 242.0 / 255.0; cg = 25.0 / 255.0; cb = 4.0 / 255.0; } // Red
+if (pidx_cr == 2) { cr = 243.0 / 255.0; cg = 33.0 / 255.0; cb = 136.0 / 255.0; } // Pink
+if (pidx_cr == 3) { cr = 255.0 / 255.0; cg = 109.0 / 255.0; cb = 108.0 / 255.0; } // SalmonPink
+if (pidx_cr == 4) { cr = 234.0 / 255.0; cg = 140.0 / 255.0; cb = 0.0 / 255.0; } // Orange
+if (pidx_cr == 5) { cr = 229.0 / 255.0; cg = 217.0 / 255.0; cb = 0.0 / 255.0; } // Yellow
+if (pidx_cr == 6) { cr = 1.0 / 255.0; cg = 151.0 / 255.0; cb = 0.0 / 255.0; } // Lime
+if (pidx_cr == 7) { cr = 11.0 / 255.0; cg = 151.0 / 255.0; cb = 87.0 / 255.0; } // DarkGreen
+if (pidx_cr == 8) { cr = 28.0 / 255.0; cg = 171.0 / 255.0; cb = 179.0 / 255.0; } // Teal
+if (pidx_cr == 9) { cr = 0.0 / 255.0; cg = 126.0 / 255.0; cb = 231.0 / 255.0; } // Blue
+if (pidx_cr == 10) { cr = 39.0 / 255.0; cg = 63.0 / 255.0; cb = 214.0 / 255.0; } // ElectricBlue
+if (pidx_cr == 11) { cr = 154.0 / 255.0; cg = 152.0 / 255.0; cb = 252.0 / 255.0; } // Periwinkle
+if (pidx_cr == 12) { cr = 141.0 / 255.0; cg = 4.0 / 255.0; cb = 225.0 / 255.0; } // Purple
+if (pidx_cr == 13) { cr = 140.0 / 255.0; cg = 15.0 / 255.0; cb = 39.0 / 255.0; } // Maroon
+if (pidx_cr == 14) { cr = 193.0 / 255.0; cg = 193.0 / 255.0; cb = 193.0 / 255.0; } // Gray
+if (pidx_cr == 15) { cr = 255.0 / 255.0; cg = 255.0 / 255.0; cb = 255.0 / 255.0; } // White
+if (pidx_cr == 16) { cr = 0.0 / 255.0; cg = 0.0 / 255.0; cb = 0.0 / 255.0; } // Black
+float cs = Parameters[4];
+float cl = Parameters[5];
+if (pidx_cr > 0)
+{
+   cs = 1.0;
+   cl = 0.5;
+}
+float cLuma = cr * 0.299 + cg * 0.587 + cb * 0.114;
+cr = cLuma + (cr - cLuma) * cs;
+cg = cLuma + (cg - cLuma) * cs;
+cb = cLuma + (cb - cLuma) * cs;
+if (cl < 0.5)
+{
+   float cDark = cl * 2.0;
+   cr = cr * cDark;
+   cg = cg * cDark;
+   cb = cb * cDark;
+}
+else
+{
+   float cLight = (cl - 0.5) * 2.0;
+   cr = cr + (1.0 - cr) * cLight;
+   cg = cg + (1.0 - cg) * cLight;
+   cb = cb + (1.0 - cb) * cLight;
+}
+baseR = cr;
+baseG = cg;
+baseB = cb;
+bokehActive = floor(Parameters[11] * 160);
+sparkActive = floor(Parameters[13] * 48);
+// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south)
+int side = floor(Parameters[14] * 4.0 + 0.25);
+if (side > 3) side = 3;
+float dirX = 1.0;
+float dirY = 0.0;
+float vert = 0.0;
+if (side == 1) { dirX = 0.0; dirY = 1.0; vert = 1.0; }
+if (side == 2) { dirX = -1.0; dirY = 0.0; }
+if (side == 3) { dirX = 0.0; dirY = -1.0; vert = 1.0; }
+float halfDir = halfW;
+float halfLat = halfH;
+if (vert > 0.5)
+{
+   halfDir = halfH;
+   halfLat = halfW;
+}
+float latX = vert;
+float latY = 1.0 - vert;
+float spawnMul = 1.04 + Parameters[18] * 0.5;
+float fanMax = Parameters[17] * 1.2217;
+float spawnC = (Parameters[15] - 0.5) * 2.0 * halfLat;
+float spawnSpread = Parameters[16] * halfLat * 1.1;
+float baseSpd = 0.1 + Parameters[19] * 3.0;
+for (int i = 0; i < 208; i++)
+{
+   int respawn = scatter;
+   if (scatter == 0)
+   {
+      float cf = 0.6;
+      if (i >= 160) cf = 1.6;
+      p_holder[i,0] += p_holder[i,2] * baseSpd * cf * spdMul * dt;
+      p_holder[i,1] += p_holder[i,3] * baseSpd * cf * spdMul * dt;
+      float pdir = p_holder[i,0] * dirX + p_holder[i,1] * dirY;
+      float plat = p_holder[i,0] * latX + p_holder[i,1] * latY;
+      if (pdir > halfDir * 1.08) respawn = 1;
+      if (plat > halfLat * 1.15) respawn = 1;
+      if (plat < -halfLat * 1.15) respawn = 1;
+   }
+   if (respawn == 1)
+   {
+      // born OFF SCREEN on the chosen side, flying away from it
+      float ang = (rnd() * 2.0 - 1.0) * fanMax;
+      float dep = 0.35 + 0.65 * rnd();
+      float pd = -halfDir * spawnMul;
+      float pl = spawnC + (rnd() * 2.0 - 1.0) * spawnSpread;
+      p_holder[i,0] = dirX * pd + latX * pl;
+      p_holder[i,1] = dirY * pd + latY * pl;
+      p_holder[i,2] = (dirX * cos(ang) - dirY * sin(ang)) * dep;
+      p_holder[i,3] = (dirX * sin(ang) + dirY * cos(ang)) * dep;
+      p_holder[i,4] = (0.5 + rnd()) * (0.55 + 0.45 * dep);
+      p_holder[i,5] = rnd();
+      p_holder[i,6] = side * 0.25 + ang / 6.28318;
+      if (scatter == 1)
+      {
+         // very first frame only: fill the whole screen so it does not start empty
+         p_holder[i,0] = (rnd() * 2.0 - 1.0) * halfW;
+         p_holder[i,1] = (rnd() * 2.0 - 1.0) * halfH;
+      }
+   }
+}
+if (scatter == 1)
+{
+   for (int gr = 0; gr < 20; gr++)
+   {
+      g_hold[gr,0] = rnd();
+      g_hold[gr,1] = 1.0;
+      if (rnd() > 0.5) g_hold[gr,1] = -1.0;
+      g_hold[gr,2] = 1.0;
+      if (rnd() > 0.5) g_hold[gr,2] = -1.0;
+   }
+}
+]]>
+          </Expression>
+        </ZExpression>
+      </OnUpdate>
+      <OnRender>
+        <UseMaterial Material="m_solid"/>
+        <Repeat Name="bg_iter" Count="1">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[float bgv = 0.047;
+bg_t.Scale.x = halfW * 2.4;
+bg_t.Scale.y = halfH * 2.4;
+bg_c.Color.R = bgv;
+bg_c.Color.G = bgv;
+bg_c.Color.B = bgv;
+bg_c.Color.A = Parameters[9] * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="bg_c" Color="0.047 0.047 0.047 1"/>
+            <RenderTransformGroup Name="bg_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <Repeat Name="vig_iter" Count="24">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = vig_iter.iteration;
+float t = -0.1 + (i + 0.5) / 24.0 * 0.24;
+float v = (0.11 - t) / 0.11;
+if (v > 1.0) v = 1.0;
+if (v < 0.0) v = 0.0;
+vig_t.Translate.y = halfH * (1.0 - 2.0 * t);
+vig_t.Scale.x = halfW * 2.4;
+vig_t.Scale.y = halfH * 2.0 * 0.24 / 24.0;
+vig_c.Color.R = baseR;
+vig_c.Color.G = baseG;
+vig_c.Color.B = baseB;
+vig_c.Color.A = 0.085 * v * v * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="vig_c" Color="1 1 1 0.05"/>
+            <RenderTransformGroup Name="vig_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <Repeat Name="grad_iter" Count="96">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = grad_iter.iteration;
+float gs = Parameters[6] - 0.22 * bassS * Parameters[20] * Parameters[23];
+if (gs < 0.05) gs = 0.05;
+float span = 1.08 - gs;
+float t = gs + (i + 0.5) / 96.0 * span;
+float u = (t - gs) / (1.0 - gs);
+if (u > 0.999) u = 0.999;
+if (u < 0.0) u = 0.0;
+float a = 1.0 - pow(1.0 - u, 2.4);
+float mx = 0.05 + 0.35 * u;
+grad_t.Translate.y = halfH * (1.0 - 2.0 * t);
+grad_t.Scale.x = halfW * 2.4;
+grad_t.Scale.y = halfH * 2.0 * span / 96.0;
+grad_c.Color.R = baseR * (1.0 - mx) + 0.6 * mx;
+grad_c.Color.G = baseG * (1.0 - mx) + 0.6 * mx;
+grad_c.Color.B = baseB * (1.0 - mx) + 0.6 * mx;
+grad_c.Color.A = a * Parameters[7] * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="grad_c" Color="1 1 1 0.05"/>
+            <RenderTransformGroup Name="grad_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <UseMaterial Material="m_dota"/>
+        <Repeat Name="fl_iter" Count="240">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int fi = fl_iter.iteration;
+int fcol = floor(fi / 5.0);
+int fsl = fi - fcol * 5;
+float fx = (fcol + 0.5) / 48.0;
+float ft = app.time;
+float fl1 = 0.5 + 0.5 * sin(fcol * 1.7 + ft * 9.0) * sin(fcol * 0.63 - ft * 5.3);
+float fl2 = 0.5 + 0.5 * sin(fcol * 2.9 + ft * 14.0);
+float fm = (1.0 - Parameters[24]) + Parameters[24] * (0.55 * fl1 + 0.45 * fl2);
+float hh = halfH * 2.0 * Parameters[23] * (0.10 + 0.55 * bassS * Parameters[20]) * (0.35 + 0.65 * fm);
+float fu = fsl / 4.0;
+float bw = halfW * 2.0 / 48.0 * 3.2;
+fl_t.Translate.x = -halfW + fx * halfW * 2.0;
+fl_t.Translate.y = -halfH + fu * hh;
+fl_t.Scale.x = bw * (1.0 - 0.5 * fu);
+fl_t.Scale.y = bw * (1.0 - 0.5 * fu) + hh * 0.25;
+float hot = 1.0 - fu;
+fl_c.Color.R = baseR + (1.0 - baseR) * 0.35 * hot;
+fl_c.Color.G = baseG * (0.55 + 0.45 * fu) + 0.1 * hot;
+fl_c.Color.B = baseB * 0.5;
+fl_c.Color.A = (1.0 - fu * 0.7) * 0.10 * Parameters[7] * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="fl_c" Color="1 1 1 0.1"/>
+            <RenderTransformGroup Name="fl_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        
+        <UseMaterial Material="m_solid"/>
+        <Repeat Name="glow_iter" Count="160">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int gi = glow_iter.iteration;
+int gside = floor(gi / 40.0);
+int gk = gi - gside * 40;
+float gd = halfH * 0.3;
+float gh = gd / 40.0;
+float gc = (gk + 0.5) * gh;
+float gfade = 1.0 - (gk + 0.5) / 40.0;
+gfade = gfade * gfade * gfade;
+glow_t.Translate.x = 0.0;
+glow_t.Translate.y = 0.0;
+glow_t.Scale.x = halfW * 2.4;
+glow_t.Scale.y = gh;
+if (gside == 0) glow_t.Translate.y = halfH - gc;
+if (gside == 1) glow_t.Translate.y = -halfH + gc;
+if (gside >= 2)
+{
+   glow_t.Scale.x = gh;
+   glow_t.Scale.y = halfH * 2.4;
+   if (gside == 2) glow_t.Translate.x = -halfW + gc;
+   if (gside == 3) glow_t.Translate.x = halfW - gc;
+}
+// a soft edge glow: a quiet base level plus a part that follows the sub, scaled by Bass Reactivity
+float gstr = Parameters[10] * (0.3 + 1.4 * Parameters[20] * bassS);
+glow_c.Color.R = 0.45 * baseR + 0.55;
+glow_c.Color.G = 0.45 * baseG + 0.55;
+glow_c.Color.B = 0.45 * baseB + 0.55;
+glow_c.Color.A = clamp(gfade * gstr * 0.6, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="glow_c" Color="1 1 1 0.05"/>
+            <RenderTransformGroup Name="glow_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <UseMaterial Material="m_dota"/>
+        <Repeat Name="bokeh_iter" Count="160">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = bokeh_iter.iteration + 0;
+float act = 0.0;
+if (bokeh_iter.iteration < bokehActive) act = 1.0;
+float tw = 1.0;
+float bs = p_holder[i,4] * (0.08 + 0.2 * Parameters[12]) * (1.0 + 0.45 * bassS * Parameters[20]);
+float st = 0.0;
+bokeh_t.Translate.x = p_holder[i,0];
+bokeh_t.Translate.y = p_holder[i,1];
+bokeh_t.Scale.x = bs * (1.0 + st * 2.8);
+bokeh_t.Scale.y = bs * (1.0 - st * 0.55);
+bokeh_t.Rotate.z = p_holder[i,6] * st;
+bokeh_c.Color.R = baseR * 0.55;
+bokeh_c.Color.G = baseG * 0.5 + 0.1;
+bokeh_c.Color.B = baseB * 0.9;
+bokeh_c.Color.A = act * tw * (0.5 + 0.4 * p_holder[i,5]) * (0.75 + 0.5 * bassS * Parameters[20]) * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="bokeh_c" Color="1 1 1 1"/>
+            <RenderTransformGroup Name="bokeh_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+        <UseMaterial Material="m_dota"/>
+        <Repeat Name="spark_iter" Count="48">
+          <OnIteration>
+            <ZExpression>
+              <Expression>
+<![CDATA[int i = spark_iter.iteration + 160;
+float act = 0.0;
+if (spark_iter.iteration < sparkActive) act = 1.0;
+float tw = 1.0;
+float bs = p_holder[i,4] * 0.12;
+float st = 0.0;
+spark_t.Translate.x = p_holder[i,0];
+spark_t.Translate.y = p_holder[i,1];
+spark_t.Scale.x = bs * (1.0 + st * 2.8);
+spark_t.Scale.y = bs * (1.0 - st * 0.55);
+spark_t.Rotate.z = p_holder[i,6] * st;
+spark_c.Color.R = 0.8 + 0.2 * baseR;
+spark_c.Color.G = 0.8 + 0.2 * baseG;
+spark_c.Color.B = 0.8 + 0.2 * baseB;
+spark_c.Color.A = act * tw * (0.55 + 0.45 * p_holder[i,5]) * (1.0) * (1.0 - Parameters[22]);]]>
+              </Expression>
+            </ZExpression>
+            <RenderSetColor Name="spark_c" Color="1 1 1 1"/>
+            <RenderTransformGroup Name="spark_t" Scale="1 1 1" Translate="0 0 0" Rotate="0 0 0">
+              <Children>
+                <RenderSprite/>
+              </Children>
+            </RenderTransformGroup>
+          </OnIteration>
+        </Repeat>
+      </OnRender>
+    </Model>
+    <Variable Name="halfW"/>
+    <Variable Name="halfH"/>
+    <Variable Name="bassS"/>
+    <Variable Name="baseR"/>
+    <Variable Name="baseG"/>
+    <Variable Name="baseB"/>
+    <Variable Name="initDone" Type="1"/>
+    <Variable Name="bokehActive" Type="1"/>
+    <Variable Name="sparkActive" Type="1"/>
+    <Array Name="Parameters" SizeDim1="25" Persistent="255">
+      <Values>
+<![CDATA[78DA93939B67979696663F6B66A43D0318348068286EB0373636868A33D89F3DE303169F35531224670B5303E4DBCD9A39D3CED878B31D843FD30EA401A417A4160037FE1728]]>
+      </Values>
+    </Array>
+    <Constant Name="ParamHelpConst" Type="2">
+      <StringValue>
+<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Red
+Green
+Blue
+Saturation
+Lightness
+Gradient Start
+Gradient Strength
+Grain
+Background Opacity
+Edge Glow
+Bokeh Amount
+Bokeh Size
+Sparkle Amount
+Spawn Location @list: Left,Bottom,Right,Top
+Spawn Center
+Spawn Spread
+Fan Angle
+Spawn Distance
+Speed
+Bass Reactivity
+Bass Sensitivity
+Alpha
+Flame Height
+Flame Flicker]]>
+      </StringValue>
+    </Constant>
+    <Array Name="SpecBandArray"/>
+    <Constant Name="AuthorInfo" Type="2">
+      <StringValue>
+<![CDATA[Claude, Jalmaan
+Based on ItsFullOfStars / FogMachine by Jph Wacheski
+http://jph_wacheski.itch.io/
+Modded for a Monstercat-style look]]>
+      </StringValue>
+    </Constant>
+  </Content>
+</ZApplication>

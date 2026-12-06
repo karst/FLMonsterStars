@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<ZApplication Name="App" Caption="Space Bar" FileVersion="2">
+  <OnLoaded>
+    <ZExternalLibrary Comment="OpenGL 4.0 graphics" ModuleName="opengl32" DefinitionsFile="opengl.txt">
+      <BeforeInitExp>
+<![CDATA[if(ANDROID) {
+  if(App.GLBase==0)
+    this.ModuleName="libGLESv1_CM.so";
+  else
+    this.ModuleName="libGLESv2.so";
+}]]>
+      </BeforeInitExp>
+    </ZExternalLibrary>
+    <ZExpression>
+      <Expression>
+<![CDATA[int sz = SpecBandArray.SizeDim1;
+SpecSm.SizeDim1 = sz;
+SpecWork.SizeDim1 = sz;
+PtPos.SizeDim1 = 32;
+PtVal.SizeDim1 = 32;
+PtLn.SizeDim1 = 32;
+PointPx.SizeDim1 = 32;
+PointLn.SizeDim1 = 32;
+PointPx[0] = 0.0;
+PointLn[0] = 2.995732;
+PointPx[1] = 1.0;
+PointLn[1] = 3.085787;
+PointPx[2] = 2.0;
+PointLn[2] = 3.168549;
+PointPx[3] = 3.0;
+PointLn[3] = 3.245122;
+PointPx[4] = 5.0;
+PointLn[4] = 3.383015;
+PointPx[5] = 7.0;
+PointLn[5] = 3.504613;
+PointPx[6] = 9.0;
+PointLn[6] = 3.613410;
+PointPx[7] = 10.0;
+PointLn[7] = 3.663811;
+PointPx[8] = 12.0;
+PointLn[8] = 3.757835;
+PointPx[9] = 14.0;
+PointLn[9] = 3.844091;
+PointPx[10] = 17.0;
+PointLn[10] = 3.961483;
+PointPx[11] = 20.0;
+PointLn[11] = 4.067110;
+PointPx[12] = 23.0;
+PointLn[12] = 4.163170;
+PointPx[13] = 28.0;
+PointLn[13] = 4.306268;
+PointPx[14] = 34.0;
+PointLn[14] = 4.456176;
+PointPx[15] = 41.0;
+PointLn[15] = 4.608471;
+PointPx[16] = 49.0;
+PointLn[16] = 4.760215;
+PointPx[17] = 60.0;
+PointLn[17] = 4.940282;
+PointPx[18] = 74.0;
+PointLn[18] = 5.135100;
+PointPx[19] = 96.0;
+PointLn[19] = 5.378524;
+PointPx[20] = 118.0;
+PointLn[20] = 5.561082;
+PointPx[21] = 140.0;
+PointLn[21] = 5.721203;
+PointPx[22] = 171.0;
+PointLn[22] = 5.919241;
+PointPx[23] = 200.0;
+PointLn[23] = 6.083012;
+PointPx[24] = 232.0;
+PointLn[24] = 6.245954;
+PointPx[25] = 260.0;
+PointLn[25] = 6.376785;
+PointPx[26] = 290.0;
+PointLn[26] = 6.507442;
+PointPx[27] = 325.0;
+PointLn[27] = 6.650031;
+PointPx[28] = 357.0;
+PointLn[28] = 6.773061;
+PointPx[29] = 388.0;
+PointLn[29] = 6.886946;
+PointPx[30] = 419.0;
+PointLn[30] = 6.996658;
+PointPx[31] = 450.0;
+PointLn[31] = 7.103052;]]>
+      </Expression>
+    </ZExpression>
+  </OnLoaded>
+  <OnUpdate>
+    <ZExpression>
+      <Expression>
+<![CDATA[/*
+Space Bar - parameter order (all 32 ZGE slots):
+[0]=Color Preset  [1]=Red [2]=Green [3]=Blue [4]=Saturation [5]=Lightness [6]=Alpha (0 = solid, 1 = invisible)
+[7]=Pos X [8]=Pos Y [9]=Pos Z [10]=Rot X [11]=Rot Y [12]=Rot Z [13]=Width [14]=Height
+[15]=Bars (default 63) [16]=Gap Width [17]=Polarity (0 up, 0.5 mirrored, 1 down)
+[18]=Power (gain 0.25x to 64x, 0.25 = 1x) [19]=Threshold (raw level that counts as silence, 0-0.99) [20]=Ceiling (height of a full bar) [21]=Peak Spread (0.5 = web visualizer) [22]=Smoothing (0.7 = web visualizer; decay slows towards the highs)
+[23]=Floor Animation (0=off; automate a straight 0 to 1 ramp over 1 second: floor pieces crawl in and meet, hold, flicker, then the bars appear; 1=finished: normal bars) [24]=Spectrum Low Hz [25]=Spectrum High Hz [26]=Treble Tilt (0.5 neutral) [27]=EQ Sub (26 point-Hz) [28]=EQ Kick/Bass (55 point-Hz) [29]=EQ Vocal/Mids (400Hz) [31]=Contrast (curve on the level, 1 + slider x 4) [30]=EQ Presence (1kHz), each 0.5 = neutral, x0.25 to x4
+*/
+res=vector2(app.ViewportWidth,app.ViewportHeight);
+uAlpha=Parameters[6];
+
+float cr = Parameters[1];
+float cg = Parameters[2];
+float cb = Parameters[3];
+float cs = Parameters[4];
+float cl = Parameters[5];
+int presetIdx = floor(Parameters[0] * 17.0 + 0.25);
+if (presetIdx > 16) presetIdx = 16;
+if (presetIdx == 1) { cr = 242.0 / 255.0; cg = 25.0 / 255.0; cb = 4.0 / 255.0; } // Red
+if (presetIdx == 2) { cr = 243.0 / 255.0; cg = 33.0 / 255.0; cb = 136.0 / 255.0; } // Pink
+if (presetIdx == 3) { cr = 255.0 / 255.0; cg = 109.0 / 255.0; cb = 108.0 / 255.0; } // SalmonPink
+if (presetIdx == 4) { cr = 234.0 / 255.0; cg = 140.0 / 255.0; cb = 0.0 / 255.0; } // Orange
+if (presetIdx == 5) { cr = 229.0 / 255.0; cg = 217.0 / 255.0; cb = 0.0 / 255.0; } // Yellow
+if (presetIdx == 6) { cr = 1.0 / 255.0; cg = 151.0 / 255.0; cb = 0.0 / 255.0; } // Lime
+if (presetIdx == 7) { cr = 11.0 / 255.0; cg = 151.0 / 255.0; cb = 87.0 / 255.0; } // DarkGreen
+if (presetIdx == 8) { cr = 28.0 / 255.0; cg = 171.0 / 255.0; cb = 179.0 / 255.0; } // Teal
+if (presetIdx == 9) { cr = 0.0 / 255.0; cg = 126.0 / 255.0; cb = 231.0 / 255.0; } // Blue
+if (presetIdx == 10) { cr = 39.0 / 255.0; cg = 63.0 / 255.0; cb = 214.0 / 255.0; } // ElectricBlue
+if (presetIdx == 11) { cr = 154.0 / 255.0; cg = 152.0 / 255.0; cb = 252.0 / 255.0; } // Periwinkle
+if (presetIdx == 12) { cr = 141.0 / 255.0; cg = 4.0 / 255.0; cb = 225.0 / 255.0; } // Purple
+if (presetIdx == 13) { cr = 140.0 / 255.0; cg = 15.0 / 255.0; cb = 39.0 / 255.0; } // Maroon
+if (presetIdx == 14) { cr = 193.0 / 255.0; cg = 193.0 / 255.0; cb = 193.0 / 255.0; } // Gray
+if (presetIdx == 15) { cr = 255.0 / 255.0; cg = 255.0 / 255.0; cb = 255.0 / 255.0; } // White
+if (presetIdx == 16) { cr = 0.0 / 255.0; cg = 0.0 / 255.0; cb = 0.0 / 255.0; } // Black
+if (presetIdx > 0)
+{
+   cs = 1.0;
+   cl = 0.5;
+}
+float cLuma = cr * 0.299 + cg * 0.587 + cb * 0.114;
+cr = cLuma + (cr - cLuma) * cs;
+cg = cLuma + (cg - cLuma) * cs;
+cb = cLuma + (cb - cLuma) * cs;
+if (cl < 0.5)
+{
+   float cDark = cl * 2.0;
+   cr = cr * cDark;
+   cg = cg * cDark;
+   cb = cb * cDark;
+}
+else
+{
+   float cLight = (cl - 0.5) * 2.0;
+   cr = cr + (1.0 - cr) * cLight;
+   cg = cg + (1.0 - cg) * cLight;
+   cb = cb + (1.0 - cb) * cLight;
+}
+vec3 cOut;
+cOut[0] = cr;
+cOut[1] = cg;
+cOut[2] = cb;
+uCol = cOut;
+
+EQ.Scale.X=Parameters[13]*10.0;
+EQ.Scale.Y=Parameters[14]*10.0;
+EQ.Scale.Z=1.0;
+EQ.Position.X=(Parameters[7]-.5)*20.0;
+EQ.Position.Y=(Parameters[8]-.5)*10.0;
+EQ.Position.Z=(Parameters[9]-.5)*20.0;
+EQ.Rotation.X=Parameters[10];
+EQ.Rotation.Y=Parameters[11];
+EQ.Rotation.Z=Parameters[12];]]>
+      </Expression>
+    </ZExpression>
+    <SpawnModel Model="EQ" SpawnStyle="1"/>
+  </OnUpdate>
+  <Content>
+    <Shader Name="BarShader">
+      <VertexShaderSource>
+<![CDATA[varying vec4 vcol;
+void main() {
+    vcol = gl_Color;
+    gl_Position = gl_ModelViewProjectionMatrix*gl_Vertex;
+}]]>
+      </VertexShaderSource>
+      <FragmentShaderSource>
+<![CDATA[uniform float alpha;
+uniform vec3 col;
+varying vec4 vcol;
+
+void main() {
+  gl_FragColor=vec4(col*vcol.g,1.0-alpha);
+}]]>
+      </FragmentShaderSource>
+      <UniformVariables>
+        <ShaderVariable VariableName="alpha" VariableRef="uAlpha"/>
+        <ShaderVariable VariableName="col" VariableRef="uCol"/>
+      </UniformVariables>
+    </Shader>
+    <Model Name="EQ" Scale="6 6 1">
+      <OnRender>
+        <UseMaterial Material="matBars"/>
+        <ZExpression>
+          <Expression>
+<![CDATA[int fps = clamp(App.FpsCounter, 15, 60);
+int n = SpecBandArray.SizeDim1;
+if (n >= 2)
+{
+   if (SpecSm.SizeDim1 != n) SpecSm.SizeDim1 = n;
+   if (SpecWork.SizeDim1 != n) SpecWork.SizeDim1 = n;
+
+   // 1) Time smoothing constant, applied LIKE THE WEB VISUALIZER: on the linear level (after the window and
+   //    contrast below), the same for attack and decay. 0.7 per 60 Hz frame is the value of the JS.
+   float smP = clamp(Parameters[22], 0.0, 0.98);
+   float k = pow(smP, 60.0 / fps);
+   // The decay gets slower towards the high end (the web version lets the highs hang longer than the low end).
+   float kHi = pow(clamp(smP + 0.2, 0.0, 0.97), 60.0 / fps);
+   // The attack is slower towards the highs too (matched against a video of the web version: the mids and highs move about half as fast per frame).
+   float kAt = pow(clamp(smP + 0.18, 0.0, 0.97), 60.0 / fps);
+
+   // 2) Threshold (gate), contrast, treble tilt, Power gain, smoothing, clamp to 1 (= the -23 dB top of the web visualizer)
+   float gateParam = clamp(Parameters[19], 0.0, 0.99);
+   float gateLin = gateParam;
+   // Treble Tilt: 0.5 = neutral, above 0.5 rolls the highs off, below 0.5 lifts mids/highs
+   float tiltT = (Parameters[26] - 0.5) * 2.0;
+   float tiltP = 0.0;
+   if (tiltT > 0.0) tiltP = tiltT;
+   float tiltK = 11.6 * tiltP;
+   float tiltF = 0.146 * tiltP;
+   float tiltBoost = 0.0;
+   if (tiltT < 0.0) tiltBoost = -tiltT * 3.0;
+   // Power: 0 is really off (gain 0) so it can be animated from nothing; the gain fades in over the first 5 percent of the slider, above that it is unchanged
+   float gain = 0.25 * pow(2.0, Parameters[18] * 8.0) * clamp(Parameters[18] * 20.0, 0.0, 1.0);
+   float contrast = 1.0 + Parameters[31] * 4.0;
+   for (int w = 0; w < n; w++)
+   {
+      float wv = abs(SpecBandArray[w]);
+      if (gateParam > 0.001)
+      {
+         wv = (wv - gateLin) / (1.0 - gateLin);
+         if (wv < 0.0) wv = 0.0;
+      }
+      // Contrast: FL's spectrum is compressed like dB, the web visualizer is linear amplitude.
+      // Raising the windowed level to a power makes narrow peaks stay narrow (sine waves) and quiet skirts vanish.
+      if (wv > 0.0) wv = pow(wv, contrast);
+      float wPos = w / (n - 1.0);
+      wv = wv * (tiltF + (1.0 - tiltF) * exp(-tiltK * wPos)) * (1.0 + tiltBoost * wPos);
+      float kd = k;
+      float hw = (wPos - 0.1) / 0.45;
+      if (hw < 0.0) hw = 0.0;
+      if (hw > 1.0) hw = 1.0;
+      if (wv < SpecSm[w]) kd = k + (kHi - k) * hw;
+      else kd = k + (kAt - k) * hw;
+      SpecSm[w] = SpecSm[w] * kd + wv * (1.0 - kd);
+      // Power is applied after the smoothing, so turning it down (or to 0) takes effect instantly instead of decaying
+      float sv = SpecSm[w] * gain;
+      if (sv > 1.0) sv = 1.0;
+      SpecWork[w] = sv;
+   }
+
+   // 3) 32 bark-scale points (same bar numbers as visualizer.js), placed on the spectrum by frequency.
+   //    The spectrum is assumed log-spaced between Spectrum Low Hz and High Hz.
+   float lnLo = 1.6094379 + Parameters[24] * 6.0 * 0.6931472;
+   float lnHi = 8.2940496 + Parameters[25] * 3.0 * 0.6931472;
+   float span = lnHi - lnLo;
+   for (int x = 0; x < 32; x++)
+   {
+      // Frequency warp (calibrated on your tests): C2 (bar 3-4) stays, a snare on bar 21 lands on bar 21,
+      // and a 1 kHz tone lands on bar 38-39. Above the last bark point the axis is extended so the
+      // top bars reach into the higher frequencies like the original does.
+      float xs = x;
+      if (x > 19.25) xs = 26.6;
+      else if (x > 10.5) xs = 14.5 + (x - 10.5) * (26.6 - 14.5) / (19.25 - 10.5);
+      else if (x > 1.75) xs = 1.75 + (x - 1.75) * (14.5 - 1.75) / (10.5 - 1.75);
+      float lnS;
+      if (xs >= 31.0)
+      {
+         lnS = PointLn[31] + (xs - 31.0) * 0.107;
+      }
+      else
+      {
+         int xi0 = floor(xs);
+         int xi1 = xi0 + 1;
+         if (xi1 > 31) xi1 = 31;
+         lnS = PointLn[xi0] + (PointLn[xi1] - PointLn[xi0]) * (xs - xi0);
+      }
+      // Above bar 38 the original's bars are spaced roughly linearly in Hz (bark scale), not logarithmically:
+      // from the bar-38 anchor each further bar adds a fixed amount of frequency (stretched further so the highs peak is reached). This pulls the top bar
+      // up to the highs instead of stopping early.
+      if (x > 19.25)
+      {
+         float lnAdd = 0.0;
+         if (x == 20) lnAdd = 0.67605;
+         if (x == 21) lnAdd = 1.17996;
+         if (x == 22) lnAdd = 1.51345;
+         if (x == 23) lnAdd = 1.76310;
+         if (x == 24) lnAdd = 1.96272;
+         if (x == 25) lnAdd = 2.12904;
+         if (x == 26) lnAdd = 2.27160;
+         if (x == 27) lnAdd = 2.39635;
+         if (x == 28) lnAdd = 2.50725;
+         if (x == 29) lnAdd = 2.60707;
+         if (x == 30) lnAdd = 2.69783;
+         if (x == 31) lnAdd = 2.78103;
+         lnS = lnS + lnAdd;
+      }
+      PtLn[x] = lnS;
+      float pp = (lnS - lnLo) / span * (n - 1.0);
+      PtPos[x] = clamp(pp, 0.0, n - 1.0);
+   }
+   for (int x = 0; x < 32; x++)
+   {
+      float a = PtPos[x];
+      int i0 = floor(a);
+      int i1 = i0 + 1;
+      if (i1 > n - 1) i1 = n - 1;
+      float fr = a - i0;
+      float pv = SpecWork[i0] * (1.0 - fr) + SpecWork[i1] * fr;
+      // gap larger than 5 bars: max-pool everything between this point and the next (like the JS)
+      if (x < 31 && (PointPx[x + 1] - PointPx[x]) > 5.0)
+      {
+         float b = PtPos[x + 1];
+         int ist = i0;
+         if (ist < a) ist = ist + 1;
+         for (int m = ist; m < b; m++)
+         {
+            if (SpecWork[m] > pv) pv = SpecWork[m];
+         }
+      }
+      // Soft edges: each point also looks a quarter of a window past both ends of its own window, at half weight,
+      // so a sweeping tone hands over from one bar to the next instead of dropping between them.
+      float prevA = a;
+      if (x > 0) prevA = PtPos[x - 1];
+      float winEnd = a;
+      float nextA = a;
+      float hiLen = 0.0;
+      if (x < 31)
+      {
+         nextA = PtPos[x + 1];
+         hiLen = nextA - a;
+         if ((PointPx[x + 1] - PointPx[x]) > 5.0)
+         {
+            winEnd = nextA;
+            hiLen = 0.0;
+            if (x < 30) hiLen = PtPos[x + 2] - nextA;
+         }
+      }
+      float edgeLo = a - 0.25 * (a - prevA);
+      float edgeHi = winEnd + 0.25 * hiLen;
+      float eb = 0.0;
+      if (edgeLo < a)
+      {
+         int e0 = floor(edgeLo);
+         int e1 = e0 + 1;
+         if (e1 > n - 1) e1 = n - 1;
+         eb = SpecWork[e0] * (1.0 - (edgeLo - e0)) + SpecWork[e1] * (edgeLo - e0);
+         int em = e1;
+         while (em < a)
+         {
+            if (SpecWork[em] > eb) eb = SpecWork[em];
+            em = em + 1;
+         }
+      }
+      if (edgeHi > winEnd)
+      {
+         int h0 = floor(edgeHi);
+         if (h0 > n - 1) h0 = n - 1;
+         int h1 = h0 + 1;
+         if (h1 > n - 1) h1 = n - 1;
+         float hv = SpecWork[h0] * (1.0 - (edgeHi - h0)) + SpecWork[h1] * (edgeHi - h0);
+         if (hv > eb) eb = hv;
+         int hm = floor(winEnd) + 1;
+         while (hm <= h0)
+         {
+            if (SpecWork[hm] > eb) eb = SpecWork[hm];
+            hm = hm + 1;
+         }
+      }
+      if (eb * 0.5 > pv) pv = eb * 0.5;
+      PtVal[x] = pv;
+   }
+
+   // 3b) Equalizer on the 32 points: four gains at 26 / 55 / 400 / 1000 (bar-point Hz), interpolated on a log axis.
+   //     0.5 = neutral, 0 = x0.25, 1 = x4. Lets you favour sub, kick/bass, vocals and presence.
+   float eg0 = pow(2.0, (Parameters[27] - 0.5) * 4.0);
+   float eg1 = pow(2.0, (Parameters[28] - 0.5) * 4.0);
+   float eg2 = pow(2.0, (Parameters[29] - 0.5) * 4.0);
+   float eg3 = pow(2.0, (Parameters[30] - 0.5) * 4.0);
+   for (int ex = 0; ex < 32; ex++)
+   {
+      float el = PtLn[ex];
+      float eq = eg0;
+      if (el >= 6.908) eq = eg3;
+      else if (el >= 5.991) eq = eg2 + (eg3 - eg2) * (el - 5.991) / 0.917;
+      else if (el >= 4.007) eq = eg1 + (eg2 - eg1) * (el - 4.007) / 1.984;
+      else if (el >= 3.258) eq = eg0 + (eg1 - eg0) * (el - 3.258) / 0.749;
+      float ev = PtVal[ex] * eq;
+      if (ev > 1.0) ev = 1.0;
+      PtVal[ex] = ev;
+   }
+
+   // 4) Peak spread, in place and in the same order as the JS (smoothWidth 7, smoothDivi 5)
+   float spreadMul = Parameters[21] * 2.0;
+   if (spreadMul > 0.01)
+   {
+      for (int sx = 0; sx < 32; sx++)
+      {
+         for (int sy = 1; sy < 7; sy++)
+         {
+            int sr = sx + sy;
+            if (sr < 32)
+            {
+               if (PtVal[sx] > PtVal[sr])
+               {
+                  PtVal[sr] = PtVal[sr] + PtVal[sx] / (5.0 * sy) * spreadMul;
+                  if (PtVal[sr] > 1.0) PtVal[sr] = 1.0;
+               }
+            }
+            int sl = sx - sy;
+            if (sl >= 0)
+            {
+               if (PtVal[sx] > PtVal[sl])
+               {
+                  PtVal[sl] = PtVal[sl] + PtVal[sx] / (5.0 * sy) * spreadMul;
+                  if (PtVal[sl] > 1.0) PtVal[sl] = 1.0;
+               }
+            }
+         }
+      }
+   }
+
+   // 4b) Response table (one multiplier per bark point, applied after the spread; smoothed so a tone keeps a steadier height as it sweeps). Fitted against a video of the original visualizer
+   //     on the same audio (Jungle Fury): it lifts the sub, trims the upper mids and lifts the highs so the average levels match.
+   PtVal[0] = PtVal[0] * 1.34;
+   PtVal[1] = PtVal[1] * 1.45;
+   PtVal[2] = PtVal[2] * 1.31;
+   PtVal[3] = PtVal[3] * 1.04;
+   PtVal[4] = PtVal[4] * 1.14;
+   PtVal[5] = PtVal[5] * 1.43;
+   PtVal[6] = PtVal[6] * 1.32;
+   PtVal[7] = PtVal[7] * 1.05;
+   PtVal[8] = PtVal[8] * 1.03;
+   PtVal[9] = PtVal[9] * 0.89;
+   PtVal[10] = PtVal[10] * 0.77;
+   PtVal[11] = PtVal[11] * 0.71;
+   PtVal[12] = PtVal[12] * 0.66;
+   PtVal[13] = PtVal[13] * 0.60;
+   PtVal[14] = PtVal[14] * 0.58;
+   PtVal[15] = PtVal[15] * 0.60;
+   PtVal[16] = PtVal[16] * 0.66;
+   PtVal[17] = PtVal[17] * 0.71;
+   PtVal[18] = PtVal[18] * 0.83;
+   PtVal[19] = PtVal[19] * 1.04;
+   PtVal[20] = PtVal[20] * 1.15;
+   PtVal[21] = PtVal[21] * 1.07;
+   PtVal[22] = PtVal[22] * 0.98;
+   PtVal[23] = PtVal[23] * 0.99;
+   PtVal[24] = PtVal[24] * 1.02;
+   PtVal[25] = PtVal[25] * 1.08;
+   PtVal[26] = PtVal[26] * 1.21;
+   PtVal[27] = PtVal[27] * 1.39;
+   PtVal[28] = PtVal[28] * 1.59;
+   PtVal[29] = PtVal[29] * 1.83;
+   PtVal[30] = PtVal[30] * 1.97;
+   PtVal[31] = PtVal[31] * 2.43;
+
+   // 5) Bars. With 63 bars the even bars are the points and the odd bars the average of their neighbours.
+   int bars = floor(Parameters[15] * 128.0 + 0.5);
+   if (bars < 2) bars = 2;
+   if (bars > 128) bars = 128;
+   float barW = 2.0 / bars;
+   float gapHalf = barW * Parameters[16] * 0.9 * 0.5;
+   float polarity = Parameters[17];
+   float ceilV = Parameters[20];
+   float minH = 0.005335; // fixed floor thickness (the former Min Height default, about the 2px of the web visualizer)
+   float hScale = 0.646; // 375 px / 1160 px of the web visualizer, relative to the full width of 2.0
+   float floorT = clamp(Parameters[23], 0.0, 1.0);
+   float flT = minH * hScale;
+   float flTop = flT * (1.0 - polarity);
+   float flBot = -flT * polarity;
+
+   // Floor Animation (Parameters[23]) - made to be automated: a straight 0 to 1 ramp over exactly 1 second (1:09:14 at 128 BPM).
+   //    Timed frame by frame from a recording of the web visualizer's intro:
+   //    0 - 0.482      two floor pieces crawl in from the left and right edge at a constant speed and meet in the middle
+   //    0.482 - 0.637  solid floor, full brightness
+   //    0.637 - 0.870  flicker: half brightness / off, switching every frame (7 frames: half, off, half, off, half, off, half)
+   //    0.870 - 0.900  solid floor again, full brightness
+   //    0.900 - 1      the bars fade in on the solid floor: the floor in the gaps fades out until only the bars are left
+   //    1 = finished (normal bars). 0 = off.
+   if (floorT > 0.003 && floorT < 0.9999)
+   {
+      float flA = -1.0 + gapHalf;
+      float flB = 1.0 - gapHalf;
+      float flLen = flB - flA;
+      float flBr = 1.0;
+      if (floorT >= 0.637)
+      {
+         // flicker: the floor strobes between half brightness and off, one frame (1/30 s) each
+         float flK = (floorT - 0.637) * 15.0;
+         float flF = flK - floor(flK);
+         flBr = 0.5;
+         if (flF >= 0.5) flBr = 0.0;
+      }
+      if (floorT >= 0.870) flBr = 1.0;
+      if (floorT >= 0.900) flBr = 1.0 - (floorT - 0.9) * 10.0;
+      if (flBr > 0.001)
+      {
+         glColor4f(1.0, flBr, 1.0, 1.0); // the shader multiplies the colour by the green channel
+         glBegin(GL_TRIANGLES);
+         float flM = flLen * 0.5;
+         if (floorT < 0.482) flM = flLen * 0.5 * (floorT / 0.482);
+         glVertex2f(flA, flBot);
+         glVertex2f(flA + flM, flBot);
+         glVertex2f(flA + flM, flTop);
+         glVertex2f(flA, flBot);
+         glVertex2f(flA + flM, flTop);
+         glVertex2f(flA, flTop);
+         glVertex2f(flB - flM, flBot);
+         glVertex2f(flB, flBot);
+         glVertex2f(flB, flTop);
+         glVertex2f(flB - flM, flBot);
+         glVertex2f(flB, flTop);
+         glVertex2f(flB - flM, flTop);
+         glEnd();
+      }
+   }
+
+   glColor4f(1.0, 1.0, 1.0, 1.0);
+   glBegin(GL_TRIANGLES);
+   for (int bi = 0; bi < bars; bi++)
+   {
+      float u = bi * 31.0 / (bars - 1.0);
+      int u0 = floor(u);
+      int u1 = u0 + 1;
+      if (u1 > 31) u1 = 31;
+      float uf = u - u0;
+      float bv = PtVal[u0] * (1.0 - uf) + PtVal[u1] * uf;
+      if (bv > 1.0) bv = 1.0;
+      bv = bv * ceilV; // like the JS: full scale = the ceiling, everything else (incl. the spread tails) in proportion
+      float mh = minH;
+      if (floorT < 0.9)
+      {
+         // while the floor animation runs the floor itself is the baseline, so a bar only grows its own floor part once it has some level
+         float fadeIn = bv / 0.02;
+         if (fadeIn > 1.0) fadeIn = 1.0;
+         mh = minH * fadeIn;
+      }
+      float hh = (bv + mh) * hScale;
+      float yUp = hh * (1.0 - polarity);
+      float yDown = -hh * polarity;
+      float xl = -1.0 + bi * barW + gapHalf;
+      float xr = -1.0 + (bi + 1) * barW - gapHalf;
+      glVertex2f(xl, yDown);
+      glVertex2f(xr, yDown);
+      glVertex2f(xr, yUp);
+      glVertex2f(xl, yDown);
+      glVertex2f(xr, yUp);
+      glVertex2f(xl, yUp);
+   }
+   glEnd();
+
+}]]>
+          </Expression>
+        </ZExpression>
+      </OnRender>
+    </Model>
+    <Material Name="matBars" Blend="1" Shader="BarShader"/>
+    <Group Comment="Uniform">
+      <Children>
+        <Variable Name="uAlpha"/>
+        <Variable Name="uCol" Type="7"/>
+        <Variable Name="res" Type="6"/>
+      </Children>
+    </Group>
+    <Group Comment="FLStudio">
+      <Children>
+        <Array Name="SpecBandArray"/>
+        <Array Name="Parameters" SizeDim1="32" Persistent="255">
+          <Values>
+<![CDATA[78DAFBF8A1C08681A1C11E15338030039446E683C14525697B106660F863376BE64C3B90D8B7435FEDCE9EE1B15F52600B566F6C6C0C36EB6CDA023B6F6537FBB367CED8FDFBF4D7EE4DE00E907A301F4403001F3B22BF]]>
+          </Values>
+        </Array>
+        <Constant Name="ParamHelpConst" Type="2">
+          <StringValue>
+<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Red
+Green
+Blue
+Saturation
+Lightness
+Alpha
+Position X
+Position Y
+Position Z
+Rotation X
+Rotation Y
+Rotation Z
+Width
+Height
+Bars
+Gap Width
+Polarity
+Power
+Threshold
+Ceiling
+Peak Spread
+Smoothing
+Floor Animation
+Spectrum Low Hz
+Spectrum High Hz
+Treble Tilt
+EQ Sub
+EQ Kick Bass
+EQ Vocal Mids
+EQ Presence
+Contrast]]>
+          </StringValue>
+        </Constant>
+        <Array Name="PointPx"/>
+        <Array Name="PointLn"/>
+        <Array Name="SpecSm"/>
+        <Array Name="SpecWork"/>
+        <Array Name="PtPos"/>
+        <Array Name="PtVal"/>
+        <Array Name="PtLn"/>
+      </Children>
+    </Group>
+    <Constant Name="AuthorInfo" Type="2" StringValue="Claude, Jalmaan"/>
+  </Content>
+</ZApplication>
