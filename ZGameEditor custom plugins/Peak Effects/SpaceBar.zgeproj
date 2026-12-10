@@ -19,72 +19,109 @@ SpecWork.SizeDim1 = sz;
 PtPos.SizeDim1 = 32;
 PtVal.SizeDim1 = 32;
 PtLn.SizeDim1 = 32;
+PtLc.SizeDim1 = 32;
+PtSm.SizeDim1 = 32;
+PtTr.SizeDim1 = 32;
+PtS2.SizeDim1 = 32;
 PointPx.SizeDim1 = 32;
 PointLn.SizeDim1 = 32;
+PointFq.SizeDim1 = 32;
 PointPx[0] = 0.0;
-PointLn[0] = 2.995732;
+PointLn[0] = 2.995730;
+PointFq[0] = 3.401197;
 PointPx[1] = 1.0;
-PointLn[1] = 3.085787;
+PointLn[1] = 3.085790;
+PointFq[1] = 3.526361;
 PointPx[2] = 2.0;
-PointLn[2] = 3.168549;
+PointLn[2] = 3.177300;
+PointFq[2] = 3.637586;
 PointPx[3] = 3.0;
-PointLn[3] = 3.245122;
+PointLn[3] = 3.323920;
+PointFq[3] = 3.784190;
 PointPx[4] = 5.0;
-PointLn[4] = 3.383015;
+PointLn[4] = 3.507720;
+PointFq[4] = 3.912023;
 PointPx[5] = 7.0;
-PointLn[5] = 3.504613;
+PointLn[5] = 3.637890;
+PointFq[5] = 4.060443;
 PointPx[6] = 9.0;
-PointLn[6] = 3.613410;
+PointLn[6] = 3.752460;
+PointFq[6] = 4.277971;
 PointPx[7] = 10.0;
-PointLn[7] = 3.663811;
+PointLn[7] = 3.891050;
+PointFq[7] = 4.495499;
 PointPx[8] = 12.0;
-PointLn[8] = 3.757835;
+PointLn[8] = 4.052020;
+PointFq[8] = 4.826355;
 PointPx[9] = 14.0;
-PointLn[9] = 3.844091;
+PointLn[9] = 4.208140;
+PointFq[9] = 5.043883;
 PointPx[10] = 17.0;
-PointLn[10] = 3.961483;
+PointLn[10] = 4.421910;
+PointFq[10] = 5.261411;
 PointPx[11] = 20.0;
-PointLn[11] = 4.067110;
+PointLn[11] = 4.637520;
+PointFq[11] = 5.365610;
 PointPx[12] = 23.0;
-PointLn[12] = 4.163170;
+PointLn[12] = 4.863620;
+PointFq[12] = 5.583138;
 PointPx[13] = 28.0;
-PointLn[13] = 4.306268;
+PointLn[13] = 5.126750;
+PointFq[13] = 5.800666;
 PointPx[14] = 34.0;
-PointLn[14] = 4.456176;
+PointLn[14] = 5.440590;
+PointFq[14] = 6.018193;
 PointPx[15] = 41.0;
-PointLn[15] = 4.608471;
+PointLn[15] = 5.676830;
+PointFq[15] = 6.235721;
 PointPx[16] = 49.0;
-PointLn[16] = 4.760215;
+PointLn[16] = 5.936550;
+PointFq[16] = 6.453249;
 PointPx[17] = 60.0;
-PointLn[17] = 4.940282;
+PointLn[17] = 6.162620;
+PointFq[17] = 6.670777;
 PointPx[18] = 74.0;
-PointLn[18] = 5.135100;
+PointLn[18] = 6.359960;
+PointFq[18] = 6.888305;
 PointPx[19] = 96.0;
-PointLn[19] = 5.378524;
+PointLn[19] = 6.543700;
+PointFq[19] = 7.105832;
 PointPx[20] = 118.0;
-PointLn[20] = 5.561082;
+PointLn[20] = 6.743450;
+PointFq[20] = 7.323360;
 PointPx[21] = 140.0;
-PointLn[21] = 5.721203;
+PointLn[21] = 6.948010;
+PointFq[21] = 7.540888;
 PointPx[22] = 171.0;
-PointLn[22] = 5.919241;
+PointLn[22] = 7.156770;
+PointFq[22] = 7.758416;
 PointPx[23] = 200.0;
-PointLn[23] = 6.083012;
+PointLn[23] = 7.387310;
+PointFq[23] = 7.975944;
 PointPx[24] = 232.0;
-PointLn[24] = 6.245954;
+PointLn[24] = 7.638530;
+PointFq[24] = 8.193471;
 PointPx[25] = 260.0;
-PointLn[25] = 6.376785;
+PointLn[25] = 7.967320;
+PointFq[25] = 8.410999;
 PointPx[26] = 290.0;
-PointLn[26] = 6.507442;
+PointLn[26] = 8.259260;
+PointFq[26] = 8.628527;
 PointPx[27] = 325.0;
-PointLn[27] = 6.650031;
+PointLn[27] = 8.480530;
+PointFq[27] = 8.846055;
 PointPx[28] = 357.0;
-PointLn[28] = 6.773061;
+PointLn[28] = 8.803390;
+PointFq[28] = 9.063583;
 PointPx[29] = 388.0;
-PointLn[29] = 6.886946;
+PointLn[29] = 8.958150;
+PointFq[29] = 9.281111;
 PointPx[30] = 419.0;
-PointLn[30] = 6.996658;
+PointLn[30] = 9.057420;
+PointFq[30] = 9.498638;
 PointPx[31] = 450.0;
-PointLn[31] = 7.103052;]]>
+PointLn[31] = 9.230970;
+PointFq[31] = 9.716166;]]>
       </Expression>
     </ZExpression>
   </OnLoaded>
@@ -207,9 +244,11 @@ if (n >= 2)
    float smP = clamp(Parameters[22], 0.0, 0.98);
    float k = pow(smP, 60.0 / fps);
    // The decay gets slower towards the high end (the web version lets the highs hang longer than the low end).
-   float kHi = pow(clamp(smP + 0.2, 0.0, 0.97), 60.0 / fps);
+   float kHi = pow(clamp(smP + 0.17, 0.0, 0.97), 60.0 / fps);
    // The attack is slower towards the highs too (matched against a video of the web version: the mids and highs move about half as fast per frame).
-   float kAt = pow(clamp(smP + 0.18, 0.0, 0.97), 60.0 / fps);
+   float kAt = pow(clamp(smP + 0.02, 0.0, 0.97), 60.0 / fps);
+   // Big jumps (a snare or a hit) get a fast attack so they still reach full height; small fluctuations (noise, sustained vocals) get the slower one.
+   float kFast = pow(clamp(smP - 0.15, 0.0, 0.97), 60.0 / fps);
 
    // 2) Threshold (gate), contrast, treble tilt, Power gain, smoothing, clamp to 1 (= the -23 dB top of the web visualizer)
    float gateParam = clamp(Parameters[19], 0.0, 0.99);
@@ -239,15 +278,19 @@ if (n >= 2)
       float wPos = w / (n - 1.0);
       wv = wv * (tiltF + (1.0 - tiltF) * exp(-tiltK * wPos)) * (1.0 + tiltBoost * wPos);
       float kd = k;
-      float hw = (wPos - 0.1) / 0.45;
+      float hw = (wPos - 0.05) / 0.25;
       if (hw < 0.0) hw = 0.0;
       if (hw > 1.0) hw = 1.0;
       if (wv < SpecSm[w]) kd = k + (kHi - k) * hw;
-      else kd = k + (kAt - k) * hw;
+      else
+      {
+         kd = k + (kAt - k) * hw;
+         if (wv > SpecSm[w] * 1.8 + 0.03) kd = k + (kFast - k) * hw;
+      }
       SpecSm[w] = SpecSm[w] * kd + wv * (1.0 - kd);
       // Power is applied after the smoothing, so turning it down (or to 0) takes effect instantly instead of decaying
       float sv = SpecSm[w] * gain;
-      if (sv > 1.0) sv = 1.0;
+      if (sv > 64.0) sv = 64.0;
       SpecWork[w] = sv;
    }
 
@@ -258,45 +301,8 @@ if (n >= 2)
    float span = lnHi - lnLo;
    for (int x = 0; x < 32; x++)
    {
-      // Frequency warp (calibrated on your tests): C2 (bar 3-4) stays, a snare on bar 21 lands on bar 21,
-      // and a 1 kHz tone lands on bar 38-39. Above the last bark point the axis is extended so the
-      // top bars reach into the higher frequencies like the original does.
-      float xs = x;
-      if (x > 19.25) xs = 26.6;
-      else if (x > 10.5) xs = 14.5 + (x - 10.5) * (26.6 - 14.5) / (19.25 - 10.5);
-      else if (x > 1.75) xs = 1.75 + (x - 1.75) * (14.5 - 1.75) / (10.5 - 1.75);
-      float lnS;
-      if (xs >= 31.0)
-      {
-         lnS = PointLn[31] + (xs - 31.0) * 0.107;
-      }
-      else
-      {
-         int xi0 = floor(xs);
-         int xi1 = xi0 + 1;
-         if (xi1 > 31) xi1 = 31;
-         lnS = PointLn[xi0] + (PointLn[xi1] - PointLn[xi0]) * (xs - xi0);
-      }
-      // Above bar 38 the original's bars are spaced roughly linearly in Hz (bark scale), not logarithmically:
-      // from the bar-38 anchor each further bar adds a fixed amount of frequency (stretched further so the highs peak is reached). This pulls the top bar
-      // up to the highs instead of stopping early.
-      if (x > 19.25)
-      {
-         float lnAdd = 0.0;
-         if (x == 20) lnAdd = 0.67605;
-         if (x == 21) lnAdd = 1.17996;
-         if (x == 22) lnAdd = 1.51345;
-         if (x == 23) lnAdd = 1.76310;
-         if (x == 24) lnAdd = 1.96272;
-         if (x == 25) lnAdd = 2.12904;
-         if (x == 26) lnAdd = 2.27160;
-         if (x == 27) lnAdd = 2.39635;
-         if (x == 28) lnAdd = 2.50725;
-         if (x == 29) lnAdd = 2.60707;
-         if (x == 30) lnAdd = 2.69783;
-         if (x == 31) lnAdd = 2.78103;
-         lnS = lnS + lnAdd;
-      }
+      // Bar positions: one formula in real Hz (see the generator), no anchor points. The spectrum axis is log between Spectrum Low Hz and High Hz.
+      float lnS = PointFq[x];
       PtLn[x] = lnS;
       float pp = (lnS - lnLo) / span * (n - 1.0);
       PtPos[x] = clamp(pp, 0.0, n - 1.0);
@@ -381,15 +387,138 @@ if (n >= 2)
    float eg3 = pow(2.0, (Parameters[30] - 0.5) * 4.0);
    for (int ex = 0; ex < 32; ex++)
    {
-      float el = PtLn[ex];
+      float el = PointLn[ex];
       float eq = eg0;
       if (el >= 6.908) eq = eg3;
       else if (el >= 5.991) eq = eg2 + (eg3 - eg2) * (el - 5.991) / 0.917;
       else if (el >= 4.007) eq = eg1 + (eg2 - eg1) * (el - 4.007) / 1.984;
       else if (el >= 3.258) eq = eg0 + (eg1 - eg0) * (el - 3.258) / 0.749;
       float ev = PtVal[ex] * eq;
-      if (ev > 1.0) ev = 1.0;
+      if (ev > 64.0) ev = 64.0;
       PtVal[ex] = ev;
+   }
+
+   // Levels are no longer clamped at 1.0 before the table: a loud input can go above 1, so loud peaks keep growing instead of flattening, and only the final bar height is limited (no ceiling trick needed).
+   // 3c) Response table (one multiplier per bark point, applied BEFORE the spread, like the raw bark values of the web version, so the spread keeps its 1/distance curve; smoothed so a tone keeps a steadier height as it sweeps). Refitted against the full original video of Slippy - Malicious (the 345 s Monstercat upload):
+   //     with the lower Contrast default (1.2 instead of 3) the original keeps its quieter mids and highs, so the table is now K * oldTable^0.4.
+   //     Second pass on a render with these defaults: a per-point power law a * v^b for the points from 3 up (matched on the per-point level distributions).
+   PtVal[0] = PtVal[0] * 0.52;
+   PtVal[1] = PtVal[1] * 0.63;
+   PtVal[2] = PtVal[2] * 0.75;
+   if (PtVal[3] > 0.0) PtVal[3] = 1.438 * pow(PtVal[3] * 0.607, 0.688);
+   if (PtVal[4] > 0.0) PtVal[4] = 1.078 * pow(PtVal[4] * 0.772, 0.549);
+   if (PtVal[5] > 0.0) PtVal[5] = 1.092 * pow(PtVal[5] * 1.075, 0.712);
+   if (PtVal[6] > 0.0) PtVal[6] = 0.907 * pow(PtVal[6] * 0.891, 0.603);
+   if (PtVal[7] > 0.0) PtVal[7] = 1.388 * pow(PtVal[7] * 0.587, 0.706);
+   if (PtVal[8] > 0.0) PtVal[8] = 1.245 * pow(PtVal[8] * 0.494, 0.734);
+   if (PtVal[9] > 0.0) PtVal[9] = 1.010 * pow(PtVal[9] * 0.446, 0.637);
+   if (PtVal[10] > 0.0) PtVal[10] = 0.550 * pow(PtVal[10] * 0.435, 0.390);
+   if (PtVal[11] > 1.0) PtVal[11] = 1.0;
+   if (PtVal[11] > 0.0) PtVal[11] = 0.851 * pow(PtVal[11] * 0.412, 0.647);
+   if (PtVal[12] > 0.0) PtVal[12] = 0.930 * pow(PtVal[12] * 1.000, 1.418);
+   if (PtVal[13] > 0.0) PtVal[13] = 0.452 * pow(PtVal[13] * 1.000, 1.311);
+   if (PtVal[14] > 0.0) PtVal[14] = 0.348 * pow(PtVal[14] * 1.000, 1.363);
+   if (PtVal[15] > 0.0) PtVal[15] = 0.410 * pow(PtVal[15] * 1.000, 1.550);
+   if (PtVal[16] > 0.0) PtVal[16] = 0.240 * pow(PtVal[16] * 1.000, 1.485);
+   if (PtVal[17] > 0.0) PtVal[17] = 0.271 * pow(PtVal[17] * 1.000, 1.125);
+   if (PtVal[18] > 0.0) PtVal[18] = 0.303 * pow(PtVal[18] * 1.000, 1.685);
+   if (PtVal[19] > 0.0) PtVal[19] = 0.793 * pow(PtVal[19] * 1.000, 0.892);
+   if (PtVal[20] > 0.0) PtVal[20] = 0.797 * pow(PtVal[20] * 1.000, 0.897);
+   if (PtVal[21] > 0.0) PtVal[21] = 0.269 * pow(PtVal[21] * 0.626, 0.843);
+   if (PtVal[22] > 0.0) PtVal[22] = 0.278 * pow(PtVal[22] * 0.507, 0.979);
+   if (PtVal[23] > 0.0) PtVal[23] = 0.389 * pow(PtVal[23] * 0.505, 1.037);
+   if (PtVal[24] > 0.0) PtVal[24] = 0.378 * pow(PtVal[24] * 0.517, 1.004);
+   if (PtVal[25] > 0.0) PtVal[25] = 0.467 * pow(PtVal[25] * 0.541, 0.891);
+   if (PtVal[26] > 0.0) PtVal[26] = 0.404 * pow(PtVal[26] * 0.612, 0.999);
+   if (PtVal[27] > 0.0) PtVal[27] = 0.592 * pow(PtVal[27] * 0.750, 1.049);
+   if (PtVal[28] > 0.0) PtVal[28] = 0.705 * pow(PtVal[28] * 0.872, 0.836);
+   if (PtVal[29] > 0.0) PtVal[29] = 0.730 * pow(PtVal[29] * 0.906, 0.745);
+   if (PtVal[30] > 0.0) PtVal[30] = 1.341 * pow(PtVal[30] * 0.850, 0.918);
+   if (PtVal[31] > 0.0) PtVal[31] = 5.759 * pow(PtVal[31] * 0.801, 1.276);
+   for (int rx = 0; rx < 32; rx++)
+   {
+      if (PtVal[rx] > 1.0) PtVal[rx] = 1.0;
+   }
+
+   //     Third pass (checked on two songs, Malicious and We Won't Be Alone): points 19 and 20 had been boosted to fit Malicious alone and came out the tallest bar in 31-44% of the frames against 20% in the original, so their gain was lowered by 28% and 10%.
+   // 3c2) Sub leak: FL's spectrum is coarse at the low end, so a kick bleeds into the bars above it (hump too wide, skirt too high).
+   //      A quarter of the sub level (fading 10% per point) is taken off points 6 to 10 (the kick range, so the 222 Hz snare at point 11 is left alone); measured against the original on two songs this brings the kick profile close to the original's.
+   for (int dlx = 6; dlx < 11; dlx++)
+   {
+      float dlG = PtVal[4] * pow(0.9, dlx - 4.0);
+      float dlH = PtVal[5] * pow(0.9, dlx - 5.0);
+      if (dlH > dlG) dlG = dlH;
+      float dlV = PtVal[dlx] - 0.25 * dlG;
+      if (dlV < 0.0) dlV = 0.0;
+      PtVal[dlx] = dlV;
+   }
+
+   // 3d) Structure boost: the original shows clear peaks and valleys from bar 12 up, FL's coarser spectrum smears them into a flat plateau.
+   //     Every point from 6 up is multiplied by (its level / the average of its 8 neighbours) ^ 0.4, so peaks stand out and valleys sink; the factor 0.85 brings the overall level down to the original's (the two test songs rendered 20-40% too high). Works on any song.
+   for (int lcx = 0; lcx < 32; lcx++) PtLc[lcx] = PtVal[lcx];
+   for (int lcx = 6; lcx < 32; lcx++)
+   {
+      float lcSum = 0.0;
+      float lcN = 0.0;
+      for (int lcj = lcx - 4; lcj < lcx + 5; lcj++)
+      {
+         if (lcj >= 0)
+         {
+            if (lcj < 32)
+            {
+               if (lcj != lcx)
+               {
+                  lcSum = lcSum + PtLc[lcj];
+                  lcN = lcN + 1.0;
+               }
+            }
+         }
+      }
+      float lcV = PtLc[lcx];
+      if (lcV > 0.0)
+      {
+         float lcR = lcV / (lcSum / lcN + 0.04);
+         float lcNew = lcV * pow(lcR, 0.4) * 0.85;
+         if (lcNew > 1.0) lcNew = 1.0;
+         PtVal[lcx] = lcNew;
+      }
+   }
+
+   // 3e) Transient lift, the same rule for every bar (no frequency is favoured). Each bar is compared with its own slow average (about 10 frames);
+   //     only the part of a sudden rise above that average and above a small margin is boosted by about two thirds, so a snare or hit pokes out a bit more while steady levels, sustained notes and quiet passages stay as they are.
+   float trK = pow(0.9, 60.0 / fps);
+   for (int tx = 6; tx < 32; tx++)
+   {
+      float trV = PtVal[tx];
+      float trA = PtTr[tx];
+      float trL = trV - trA;
+      PtTr[tx] = trA * trK + trV * (1.0 - trK);
+      if (trL > 0.06)
+      {
+         trV = trV + (trL - 0.06) * 0.65;
+         if (trV > 1.0) trV = 1.0;
+         PtVal[tx] = trV;
+      }
+   }
+
+   // 3f) Smoothing per point (measured against the original on two songs: the mids and vocal range moved about twice as fast and changed direction about three times as often).
+   //     Point 11 (the 222 Hz snare) is left unsmoothed, it keeps its own fast attack and release.
+   //     A slower rise (0.5 per 60 Hz frame) and fall (0.7), but a jump of more than 0.15 in one frame goes through at once, so snares and hits still reach full height.
+   float psKa = pow(0.5, 60.0 / fps);
+   float psKd = pow(0.7, 60.0 / fps);
+   for (int px = 9; px < 28; px++)
+   {
+      float psV = PtVal[px];
+      float psC = PtSm[px];
+      float psK = psKd;
+      if (psV > psC)
+      {
+         psK = psKa;
+         if (psV - psC > 0.15) psK = 0.0;
+      }
+      psC = psC * psK + psV * (1.0 - psK);
+      PtSm[px] = psC;
+      if (px != 11) PtVal[px] = psC;
    }
 
    // 4) Peak spread, in place and in the same order as the JS (smoothWidth 7, smoothDivi 5)
@@ -422,40 +551,31 @@ if (n >= 2)
       }
    }
 
-   // 4b) Response table (one multiplier per bark point, applied after the spread; smoothed so a tone keeps a steadier height as it sweeps). Fitted against a video of the original visualizer
-   //     on the same audio (Jungle Fury): it lifts the sub, trims the upper mids and lifts the highs so the average levels match.
-   PtVal[0] = PtVal[0] * 1.34;
-   PtVal[1] = PtVal[1] * 1.45;
-   PtVal[2] = PtVal[2] * 1.31;
-   PtVal[3] = PtVal[3] * 1.04;
-   PtVal[4] = PtVal[4] * 1.14;
-   PtVal[5] = PtVal[5] * 1.43;
-   PtVal[6] = PtVal[6] * 1.32;
-   PtVal[7] = PtVal[7] * 1.05;
-   PtVal[8] = PtVal[8] * 1.03;
-   PtVal[9] = PtVal[9] * 0.89;
-   PtVal[10] = PtVal[10] * 0.77;
-   PtVal[11] = PtVal[11] * 0.71;
-   PtVal[12] = PtVal[12] * 0.66;
-   PtVal[13] = PtVal[13] * 0.60;
-   PtVal[14] = PtVal[14] * 0.58;
-   PtVal[15] = PtVal[15] * 0.60;
-   PtVal[16] = PtVal[16] * 0.66;
-   PtVal[17] = PtVal[17] * 0.71;
-   PtVal[18] = PtVal[18] * 0.83;
-   PtVal[19] = PtVal[19] * 1.04;
-   PtVal[20] = PtVal[20] * 1.15;
-   PtVal[21] = PtVal[21] * 1.07;
-   PtVal[22] = PtVal[22] * 0.98;
-   PtVal[23] = PtVal[23] * 0.99;
-   PtVal[24] = PtVal[24] * 1.02;
-   PtVal[25] = PtVal[25] * 1.08;
-   PtVal[26] = PtVal[26] * 1.21;
-   PtVal[27] = PtVal[27] * 1.39;
-   PtVal[28] = PtVal[28] * 1.59;
-   PtVal[29] = PtVal[29] * 1.83;
-   PtVal[30] = PtVal[30] * 1.97;
-   PtVal[31] = PtVal[31] * 2.43;
+   // 3g) Second, gentler smoothing (applied after the peak spread, because the spread re-introduced flicker when it came first) for bars 7 to 31 (except 11) (compared frame by frame with the original on We Won't Be Alone: the original moves about 40% slower on the way up in the upper mids, and its bars change direction about half as often, in the highs a third as often).
+   //     Rates per bar group are set below, with no instant pass-through. Bar 11 (the snare) is left alone, and nothing here touches the ceiling.
+   for (int gx = 7; gx < 32; gx++)
+   {
+      float g2V = PtVal[gx];
+      float g2C = PtS2[gx];
+      // slower towards the highs, like the original (matched on two songs): bars 7-10 rise 0.65 / fall 0.45, bars 12-20 0.78 / 0.60, bars 21-31 0.85 / 0.68 (per 60 Hz frame)
+      float g2Ra = 0.65;
+      float g2Rd = 0.45;
+      if (gx > 11)
+      {
+         g2Ra = 0.78;
+         g2Rd = 0.60;
+      }
+      if (gx > 20)
+      {
+         g2Ra = 0.85;
+         g2Rd = 0.68;
+      }
+      float g2K = pow(g2Rd, 60.0 / fps);
+      if (g2V > g2C) g2K = pow(g2Ra, 60.0 / fps);
+      g2C = g2C * g2K + g2V * (1.0 - g2K);
+      PtS2[gx] = g2C;
+      if (gx != 11) PtVal[gx] = g2C;
+   }
 
    // 5) Bars. With 63 bars the even bars are the points and the odd bars the average of their neighbours.
    int bars = floor(Parameters[15] * 128.0 + 0.5);
@@ -570,7 +690,7 @@ if (n >= 2)
         <Array Name="SpecBandArray"/>
         <Array Name="Parameters" SizeDim1="32" Persistent="255">
           <Values>
-<![CDATA[78DAFBF8A1C08681A1C11E15338030039446E683C14525697B106660F863376BE64C3B90D8B7435FEDCE9EE1B15F52600B566F6C6C0C36EB6CDA023B6F6537FBB367CED8FDFBF4D7EE4DE00E907A301F4403001F3B22BF]]>
+<![CDATA[78DAFBF8A1C08681A1C11E15338030039446E683C14525697B106660F863376BE64C3B905842D97ABBB36778EC9714D882D51B1B1B83CD62FFF7DAEE975888FDD93367ECFE7DFA6BF7267007483D987FF68C8F2D00FB152447]]>
           </Values>
         </Array>
         <Constant Name="ParamHelpConst" Type="2">
@@ -611,11 +731,16 @@ Contrast]]>
         </Constant>
         <Array Name="PointPx"/>
         <Array Name="PointLn"/>
+        <Array Name="PointFq"/>
         <Array Name="SpecSm"/>
         <Array Name="SpecWork"/>
         <Array Name="PtPos"/>
         <Array Name="PtVal"/>
         <Array Name="PtLn"/>
+        <Array Name="PtLc"/>
+        <Array Name="PtSm"/>
+        <Array Name="PtTr"/>
+        <Array Name="PtS2"/>
       </Children>
     </Group>
     <Constant Name="AuthorInfo" Type="2" StringValue="Claude, Jalmaan"/>
