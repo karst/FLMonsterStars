@@ -19,6 +19,7 @@ Load the project and you should be good to go.
 - Go to ZGameEditor in Mixer track 1, click the `Add content` tab. And go to `Text`. Replace each line with your song's details. If it doesn't have extra text, replace the `(FEAT. LOOPHOOF)` text with `EXTRA TEXT`.  
 Select the amount of lines by enabling `2 Lines` or `3 Lines` in the Playlist. Only select one at a time.
 - Move the appropriate genre RGB colours from before the `Start` to Start. Duplicate the automations by holding `Shift` while dragging. __ADVANCED:__ You can switch between genres by moving other automation pieces to where it should switch genres. You can merge the automations for each colour by pressing `CTRL+G`. Edit the curve the way you want.
+- Select what version of background you want. Only select one at a time. `Stars` for Monstercat Stars, `Fizzualizer` for Monstercat Soda and `On Fire` for a mashup between the two. 
 
 You are now ready to render your song.
 
