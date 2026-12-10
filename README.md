@@ -16,6 +16,7 @@ Load the project and you should be good to go.
 - Edit `Channel.png`, `Artist.png` and `Cover.jpg` to your liking. Make sure they are square, resolution does not matter. `Channel.png` is the channel logo on a transparent background. This is to allow for genre colours behind it.
 - Go to ZGameEditor in Mixer track 1, click the `Add content` tab. And go to `Text`. Replace each line with your song's details. If it doesn't have extra text, replace the `(FEAT. LOOPHOOF)` text with `EXTRA TEXT`.  
 Select the amount of lines by enabling `2 Lines` or `3 Lines` in the Playlist. Only select one at a time.
+- Move the appropriate genre RGB colours from before the `Start` to Start. Duplicate the automations by holding `Shift` while dragging. __ADVANCED:__ You can switch between genres by moving other automation pieces to where it should switch genres. You can merge the automations for each colour by pressing `CTRL+G`. Edit the curve the way you want.
 
 You are now ready to render your song.
 
