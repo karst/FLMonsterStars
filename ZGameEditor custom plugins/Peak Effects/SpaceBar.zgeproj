@@ -129,7 +129,13 @@ PointFq[31] = 9.716166;]]>
     <ZExpression>
       <Expression>
 <![CDATA[/*
-Space Bar - parameter order (all 32 ZGE slots):
+Space Bar - a row of spectrum bars (63 by default) modelled on a web audio visualizer, referred to below as the original.
+How it works, per frame:
+  1) every band of the FL spectrum is gated, shaped (Contrast, Treble Tilt) and smoothed in time, then multiplied by the Power gain
+  2) the bands are condensed into 32 points placed by frequency (log axis between Spectrum Low Hz and High Hz)
+  3) the points are equalised, run through a per-point response table, cleaned up (sub leak, structure boost, transient lift) and smoothed
+  4) the peaks are spread onto neighbouring points, smoothed once more and drawn as bars; Ceiling is the height of a full bar
+Parameter order (all 32 ZGE slots):
 [0]=Color Preset  [1]=Red [2]=Green [3]=Blue [4]=Saturation [5]=Lightness [6]=Alpha (0 = solid, 1 = invisible)
 [7]=Pos X [8]=Pos Y [9]=Pos Z [10]=Rot X [11]=Rot Y [12]=Rot Z [13]=Width [14]=Height
 [15]=Bars (default 63) [16]=Gap Width [17]=Polarity (0 up, 0.5 mirrored, 1 down)
@@ -239,21 +245,21 @@ if (n >= 2)
    if (SpecSm.SizeDim1 != n) SpecSm.SizeDim1 = n;
    if (SpecWork.SizeDim1 != n) SpecWork.SizeDim1 = n;
 
-   // 1) Time smoothing constant, applied LIKE THE WEB VISUALIZER: on the linear level (after the window and
-   //    contrast below), the same for attack and decay. 0.7 per 60 Hz frame is the value of the JS.
+   // 1) Time smoothing of every spectrum band, on the linear level (after the gate, contrast and tilt below). Smoothing is the decay constant per 60 Hz frame (0.7 by default);
+   //    pow(.., 60 / fps) converts it to the real frame rate. k is the base constant for the low bands.
    float smP = clamp(Parameters[22], 0.0, 0.98);
    float k = pow(smP, 60.0 / fps);
-   // The decay gets slower towards the high end (the web version lets the highs hang longer than the low end).
+   // kHi: the decay constant for the highest bands. It is slower than k, so high bands hang longer. The constant is blended from k to kHi between 5% and 30% of the band array.
    float kHi = pow(clamp(smP + 0.17, 0.0, 0.97), 60.0 / fps);
-   // The attack is slower towards the highs too (matched against a video of the web version: the mids and highs move about half as fast per frame).
+   // kAt: the attack constant for the highest bands, slightly slower than k, so mids and highs rise more gently.
    float kAt = pow(clamp(smP + 0.02, 0.0, 0.97), 60.0 / fps);
-   // Big jumps (a snare or a hit) get a fast attack so they still reach full height; small fluctuations (noise, sustained vocals) get the slower one.
+   // kFast: the attack constant for big jumps (a band that rises above 1.8x its smoothed value + 0.03). It is faster than k, so snares and hits still reach full height.
    float kFast = pow(clamp(smP - 0.15, 0.0, 0.97), 60.0 / fps);
 
-   // 2) Threshold (gate), contrast, treble tilt, Power gain, smoothing, clamp to 1 (= the -23 dB top of the web visualizer)
+   // 2) Per band: Threshold (gate), Contrast, Treble Tilt and smoothing; then the Power gain, limited to 64.
    float gateParam = clamp(Parameters[19], 0.0, 0.99);
    float gateLin = gateParam;
-   // Treble Tilt: 0.5 = neutral, above 0.5 rolls the highs off, below 0.5 lifts mids/highs
+   // Treble Tilt: 0.5 = neutral. Above 0.5 an exponential roll-off (steepness tiltK, lowest level tiltF) takes away the highs; below 0.5 the mids and highs are lifted by up to 3x (tiltBoost).
    float tiltT = (Parameters[26] - 0.5) * 2.0;
    float tiltP = 0.0;
    if (tiltT > 0.0) tiltP = tiltT;
@@ -261,7 +267,7 @@ if (n >= 2)
    float tiltF = 0.146 * tiltP;
    float tiltBoost = 0.0;
    if (tiltT < 0.0) tiltBoost = -tiltT * 3.0;
-   // Power: 0 is really off (gain 0) so it can be animated from nothing; the gain fades in over the first 5 percent of the slider, above that it is unchanged
+   // Power: gain from 0.25x to 64x (slider 0.25 = 1x). At 0 the gain is exactly 0, so it can be automated up from nothing; it fades in over the first 5% of the slider.
    float gain = 0.25 * pow(2.0, Parameters[18] * 8.0) * clamp(Parameters[18] * 20.0, 0.0, 1.0);
    float contrast = 1.0 + Parameters[31] * 4.0;
    for (int w = 0; w < n; w++)
@@ -272,7 +278,7 @@ if (n >= 2)
          wv = (wv - gateLin) / (1.0 - gateLin);
          if (wv < 0.0) wv = 0.0;
       }
-      // Contrast: FL's spectrum is compressed like dB, the web visualizer is linear amplitude.
+      // Contrast: FL's spectrum is compressed like dB, the original web visualizer uses linear amplitude.
       // Raising the windowed level to a power makes narrow peaks stay narrow (sine waves) and quiet skirts vanish.
       if (wv > 0.0) wv = pow(wv, contrast);
       float wPos = w / (n - 1.0);
@@ -288,20 +294,20 @@ if (n >= 2)
          if (wv > SpecSm[w] * 1.8 + 0.03) kd = k + (kFast - k) * hw;
       }
       SpecSm[w] = SpecSm[w] * kd + wv * (1.0 - kd);
-      // Power is applied after the smoothing, so turning it down (or to 0) takes effect instantly instead of decaying
+      // Power is applied after the smoothing, so a change of the Power slider takes effect at once instead of decaying.
       float sv = SpecSm[w] * gain;
       if (sv > 64.0) sv = 64.0;
       SpecWork[w] = sv;
    }
 
-   // 3) 32 bark-scale points (same bar numbers as visualizer.js), placed on the spectrum by frequency.
-   //    The spectrum is assumed log-spaced between Spectrum Low Hz and High Hz.
+   // 3) Map the spectrum onto 32 bar points (the same 32 points as the original visualizer, spaced on the bark scale).
+   //    The spectrum bands are assumed to be log-spaced between Spectrum Low Hz and Spectrum High Hz.
    float lnLo = 1.6094379 + Parameters[24] * 6.0 * 0.6931472;
    float lnHi = 8.2940496 + Parameters[25] * 3.0 * 0.6931472;
    float span = lnHi - lnLo;
    for (int x = 0; x < 32; x++)
    {
-      // Bar positions: one formula in real Hz (see the generator), no anchor points. The spectrum axis is log between Spectrum Low Hz and High Hz.
+      // Position of each point in the band array: its frequency (PointFq, natural log of Hz) is converted to a band index on the log axis between Spectrum Low Hz and High Hz.
       float lnS = PointFq[x];
       PtLn[x] = lnS;
       float pp = (lnS - lnLo) / span * (n - 1.0);
@@ -315,7 +321,7 @@ if (n >= 2)
       if (i1 > n - 1) i1 = n - 1;
       float fr = a - i0;
       float pv = SpecWork[i0] * (1.0 - fr) + SpecWork[i1] * fr;
-      // gap larger than 5 bars: max-pool everything between this point and the next (like the JS)
+      // If the next point is more than 5 original bar steps away (PointPx), take the loudest band between this point and the next, so no peak falls through the gap.
       if (x < 31 && (PointPx[x + 1] - PointPx[x]) > 5.0)
       {
          float b = PtPos[x + 1];
@@ -398,10 +404,9 @@ if (n >= 2)
       PtVal[ex] = ev;
    }
 
-   // Levels are no longer clamped at 1.0 before the table: a loud input can go above 1, so loud peaks keep growing instead of flattening, and only the final bar height is limited (no ceiling trick needed).
-   // 3c) Response table (one multiplier per bark point, applied BEFORE the spread, like the raw bark values of the web version, so the spread keeps its 1/distance curve; smoothed so a tone keeps a steadier height as it sweeps). Refitted against the full original video of Slippy - Malicious (the 345 s Monstercat upload):
-   //     with the lower Contrast default (1.2 instead of 3) the original keeps its quieter mids and highs, so the table is now K * oldTable^0.4.
-   //     Second pass on a render with these defaults: a per-point power law a * v^b for the points from 3 up (matched on the per-point level distributions).
+   // 3c) Response table: one curve per point, applied before the peak spread. It turns the level of the FL spectrum into the bar level of the original visualizer.
+   //     Points 0-2 are plain multipliers. From point 3 up each point follows a power law  a * (v * s)^b  with its own a, s and b.
+   //     Levels are not limited before the table, so loud peaks keep growing; every point is limited to 1 right after it (point 11 is limited first).
    PtVal[0] = PtVal[0] * 0.52;
    PtVal[1] = PtVal[1] * 0.63;
    PtVal[2] = PtVal[2] * 0.75;
@@ -440,9 +445,8 @@ if (n >= 2)
       if (PtVal[rx] > 1.0) PtVal[rx] = 1.0;
    }
 
-   //     Third pass (checked on two songs, Malicious and We Won't Be Alone): points 19 and 20 had been boosted to fit Malicious alone and came out the tallest bar in 31-44% of the frames against 20% in the original, so their gain was lowered by 28% and 10%.
-   // 3c2) Sub leak: FL's spectrum is coarse at the low end, so a kick bleeds into the bars above it (hump too wide, skirt too high).
-   //      A quarter of the sub level (fading 10% per point) is taken off points 6 to 10 (the kick range, so the 222 Hz snare at point 11 is left alone); measured against the original on two songs this brings the kick profile close to the original's.
+   // 3c2) Sub leak: the FL spectrum is coarse at the low end, so a kick also shows up in the bars above it.
+   //      To counter that, a quarter of the sub level (the larger of points 4 and 5, fading 10% per point) is subtracted from points 6-10, the kick range. Point 11 (222 Hz snare) is not touched.
    for (int dlx = 6; dlx < 11; dlx++)
    {
       float dlG = PtVal[4] * pow(0.9, dlx - 4.0);
@@ -453,8 +457,9 @@ if (n >= 2)
       PtVal[dlx] = dlV;
    }
 
-   // 3d) Structure boost: the original shows clear peaks and valleys from bar 12 up, FL's coarser spectrum smears them into a flat plateau.
-   //     Every point from 6 up is multiplied by (its level / the average of its 8 neighbours) ^ 0.4, so peaks stand out and valleys sink; the factor 0.85 brings the overall level down to the original's (the two test songs rendered 20-40% too high). Works on any song.
+   // 3d) Structure boost: makes peaks and valleys between neighbouring points stand out instead of a flat plateau, as in the original.
+   //     Every point from 6 up is multiplied by (its level / the average of its neighbours, up to 4 on each side)^0.4, then by 0.85 to keep the overall level; the result is limited to 1.
+   //     The 0.04 added to the average keeps quiet passages from being exaggerated.
    for (int lcx = 0; lcx < 32; lcx++) PtLc[lcx] = PtVal[lcx];
    for (int lcx = 6; lcx < 32; lcx++)
    {
@@ -484,8 +489,8 @@ if (n >= 2)
       }
    }
 
-   // 3e) Transient lift, the same rule for every bar (no frequency is favoured). Each bar is compared with its own slow average (about 10 frames);
-   //     only the part of a sudden rise above that average and above a small margin is boosted by about two thirds, so a snare or hit pokes out a bit more while steady levels, sustained notes and quiet passages stay as they are.
+   // 3e) Transient lift, the same rule for every point from 6 up. Each point is compared with its own slow average (PtTr, about 10 frames; trK is its decay).
+   //     Only the part of a sudden rise that is more than 0.06 above that average is boosted, by 65%, so a snare or hit pokes out more while steady levels stay as they are.
    float trK = pow(0.9, 60.0 / fps);
    for (int tx = 6; tx < 32; tx++)
    {
@@ -501,9 +506,8 @@ if (n >= 2)
       }
    }
 
-   // 3f) Smoothing per point (measured against the original on two songs: the mids and vocal range moved about twice as fast and changed direction about three times as often).
-   //     Point 11 (the 222 Hz snare) is left unsmoothed, it keeps its own fast attack and release.
-   //     A slower rise (0.5 per 60 Hz frame) and fall (0.7), but a jump of more than 0.15 in one frame goes through at once, so snares and hits still reach full height.
+   // 3f) Smoothing per point (points 9-27): a rise of 0.5 and a fall of 0.7 per 60 Hz frame. A jump of more than 0.15 in one frame passes through at once, so snares and hits still reach full height.
+   //     PtSm holds the smoothed values. Point 11 (the 222 Hz snare) is tracked but its output is not replaced, so it keeps its own fast attack and release.
    float psKa = pow(0.5, 60.0 / fps);
    float psKd = pow(0.7, 60.0 / fps);
    for (int px = 9; px < 28; px++)
@@ -521,7 +525,8 @@ if (n >= 2)
       if (px != 11) PtVal[px] = psC;
    }
 
-   // 4) Peak spread, in place and in the same order as the JS (smoothWidth 7, smoothDivi 5)
+   // 4) Peak spread, in place and in the same order as the original (smoothWidth 7, smoothDivi 5): a point that is higher than a neighbour up to 6 points away
+   //    adds its level / (5 x distance) x Peak Spread x 2 to that neighbour (limited to 1), so tall peaks lift the points next to them.
    float spreadMul = Parameters[21] * 2.0;
    if (spreadMul > 0.01)
    {
@@ -551,13 +556,12 @@ if (n >= 2)
       }
    }
 
-   // 3g) Second, gentler smoothing (applied after the peak spread, because the spread re-introduced flicker when it came first) for bars 7 to 31 (except 11) (compared frame by frame with the original on We Won't Be Alone: the original moves about 40% slower on the way up in the upper mids, and its bars change direction about half as often, in the highs a third as often).
-   //     Rates per bar group are set below, with no instant pass-through. Bar 11 (the snare) is left alone, and nothing here touches the ceiling.
+   // 3g) Second smoothing, after the peak spread, for points 7-31 except 11 (the snare). The rise and fall rates (per 60 Hz frame) get slower towards the highs, and there is no instant pass-through.
    for (int gx = 7; gx < 32; gx++)
    {
       float g2V = PtVal[gx];
       float g2C = PtS2[gx];
-      // slower towards the highs, like the original (matched on two songs): bars 7-10 rise 0.65 / fall 0.45, bars 12-20 0.78 / 0.60, bars 21-31 0.85 / 0.68 (per 60 Hz frame)
+      // Rise / fall rates: points 7-10 rise 0.65 / fall 0.45, points 12-20 0.78 / 0.60, points 21-31 0.85 / 0.68.
       float g2Ra = 0.65;
       float g2Rd = 0.45;
       if (gx > 11)
@@ -577,7 +581,7 @@ if (n >= 2)
       if (gx != 11) PtVal[gx] = g2C;
    }
 
-   // 5) Bars. With 63 bars the even bars are the points and the odd bars the average of their neighbours.
+   // 5) Bars. The bar heights are interpolated linearly between the 32 points (with 63 bars the even bars are exactly the points and the odd bars the average of their neighbours).
    int bars = floor(Parameters[15] * 128.0 + 0.5);
    if (bars < 2) bars = 2;
    if (bars > 128) bars = 128;
@@ -585,15 +589,14 @@ if (n >= 2)
    float gapHalf = barW * Parameters[16] * 0.9 * 0.5;
    float polarity = Parameters[17];
    float ceilV = Parameters[20];
-   float minH = 0.005335; // fixed floor thickness (the former Min Height default, about the 2px of the web visualizer)
-   float hScale = 0.646; // 375 px / 1160 px of the web visualizer, relative to the full width of 2.0
+   float minH = 0.005335; // minimum thickness of a bar (its floor), about 2 px of the original visualizer
+   float hScale = 0.646; // height scale: the original is 375 px high at a width of 1160 px, relative to the full width of 2.0
    float floorT = clamp(Parameters[23], 0.0, 1.0);
    float flT = minH * hScale;
    float flTop = flT * (1.0 - polarity);
    float flBot = -flT * polarity;
 
-   // Floor Animation (Parameters[23]) - made to be automated: a straight 0 to 1 ramp over exactly 1 second (1:09:14 at 128 BPM).
-   //    Timed frame by frame from a recording of the web visualizer's intro:
+   // Floor Animation (Parameters[23]): automate it as a straight 0 to 1 ramp over exactly 1 second. The phases are:
    //    0 - 0.482      two floor pieces crawl in from the left and right edge at a constant speed and meet in the middle
    //    0.482 - 0.637  solid floor, full brightness
    //    0.637 - 0.870  flicker: half brightness / off, switching every frame (7 frames: half, off, half, off, half, off, half)
@@ -649,7 +652,7 @@ if (n >= 2)
       float uf = u - u0;
       float bv = PtVal[u0] * (1.0 - uf) + PtVal[u1] * uf;
       if (bv > 1.0) bv = 1.0;
-      bv = bv * ceilV; // like the JS: full scale = the ceiling, everything else (incl. the spread tails) in proportion
+      bv = bv * ceilV; // full scale is the Ceiling; everything else, including the spread tails, is in proportion
       float mh = minH;
       if (floorT < 0.9)
       {

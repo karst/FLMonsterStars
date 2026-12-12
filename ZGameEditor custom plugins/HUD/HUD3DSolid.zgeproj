@@ -2,8 +2,9 @@
 <ZApplication Name="App" Caption="HUD 3D Solid" CameraPosition="0 0 8" Camera="MainCamera" MouseVisible="255" UseStencilBuffer="255" FileVersion="2">
   <Comment>
 <![CDATA[HUD 3D Solid
-A solid colour square displayed in 3D. Based on HUD 3D by Rado1, but instead of an image or the previous effect output it draws a plain square in the colour set by Red, Green and Blue.
-The layer sliders and the content / source sliders are removed. It never takes the Post-effect input.
+A solid colour rectangle displayed as a flat canvas in 3D space. Width = Height gives a square.
+The canvas can be moved, rotated and scaled, and shown with a perspective or an orthogonal camera. It always uses its own colour and ignores the Post-effect input.
+Position moves the canvas in the scene, Relative moves it in its own rotated axes.
 
 Parameters:
 Red - red of the square
@@ -21,7 +22,7 @@ Rotation X - X rotation of canvas
 Rotation Y - Y rotation of canvas
 Rotation Z - Z rotation of canvas
 Width - width of canvas
-Height - height of canvas (same as Width = a square)
+Height - height of canvas
 Scale - scale of canvas
 Z buffer - switch Z buffer on/off
 Perspective - perspective or orthogonal projection]]>
@@ -36,7 +37,8 @@ void ZgeVizSetEnablePostProcess(xptr Handle,int Layer, int Value) { }]]>
     </ZExternalLibrary>
     <ZLibrary Comment="Effect interface">
       <Source>
-<![CDATA[const string AuthorInfo = "Claude, Jalmaan (based on HUD 3D by Rado1)";
+<![CDATA[// Author text shown in the FL export dialog.
+const string AuthorInfo = "Claude, Jalmaan (based on HUD 3D by Rado1)";
 const int FLNoDepthClear = 0;
 
 // PARAMETERS
@@ -99,13 +101,14 @@ int PrevSource;]]>
   <OnUpdate>
     <ZExpression>
       <Expression>
-<![CDATA[// never use the Post-effect input (this is what "IMAGE SRC" did in HUD 3D): switch post processing off once
+<![CDATA[// Switch the Post-effect input off once, so the canvas never shows the previous effect output.
 if (PrevSource != 0) {
   ZgeVizSetEnablePostProcess(FLPluginHandle, LayerNr, 0);
   PrevSource = 0;
 }
 
-// colour and blending
+// Colour and blending: the shader receives the colour (uCol) and opacity (uAlpha = 1 - Alpha).
+// Premult alpha selects pre-multiplied blending (Blend 6) instead of normal alpha blending (Blend 1).
 vec3 cOut;
 cOut[0] = Parameters[P_R];
 cOut[1] = Parameters[P_G];
@@ -120,7 +123,8 @@ if (Parameters[P_PREMULT_ALPHA]) {
 }
 SolidMaterial.ZBuffer = Parameters[P_ZBUFFER];
 
-// canvas transformation
+// Canvas transformation: the position sliders move the canvas by up to +-7.5 units around the centre; Relative X/Y/Z are applied after the rotation.
+// Rotation sliders are centred at 0.5 (no rotation). Width and Height scale the unit box; RefreshContent rebuilds the mesh with the new size, Scale scales everything.
 
 CanvasTrans.Translate.X = (Parameters[P_POS_X] - 0.5) * 15;
 CanvasTrans.Translate.Y = (0.5 - Parameters[P_POS_Y]) * 15;
@@ -134,14 +138,13 @@ CanvasTrans.Rotate.X = (Parameters[P_ROT_X] - 0.5);
 CanvasTrans.Rotate.Y = (Parameters[P_ROT_Y] - 0.5);
 CanvasTrans.Rotate.Z = (0.5 - Parameters[P_ROT_Z]);
 
-// Width = Height gives a square
 Canvas.Scale.X = Parameters[P_WIDTH] * SCALE_FACTOR;
 Canvas.Scale.Y = Parameters[P_HEIGHT] * SCALE_FACTOR;
 @RefreshContent(Component: Canvas);
 
 CanvasTrans.Scale = Parameters[P_SCALE];
 
-// camera
+// Camera: Perspective on = perspective camera (Kind 0), off = orthogonal (Kind 1).
 
 MainCamera.Kind = 1 - Parameters[P_PERSPECTIVE];]]>
       </Expression>

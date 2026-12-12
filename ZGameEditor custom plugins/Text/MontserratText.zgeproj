@@ -1,15 +1,42 @@
 <?xml version="1.0" encoding="iso-8859-1" ?>
 <ZApplication Name="App" Caption="jph wacheski 2011" ClearColor="0 1 0 1" FileVersion="2">
   <Comment>
-<![CDATA[When Glitch and/or Separation are used (i.e. > 0)  the text is rendered as White with random sparation into RGB layers,
+<![CDATA[MontserratText - text drawn with the Montserrat font (Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800), with proportional letter widths and kerning taken from the real font.
+Montserrat is (c) The Montserrat Project Authors, SIL Open Font License 1.1.
+
+How it works: the glyphs are bitmap atlases that cover characters 33-255. The tables CharAdv (advance width per character), Kern and KernMap (kerning pairs) were generated from the font files.
+Each letter is placed using these tables, so narrow letters take less room than wide ones.
+
+Colour: pick a Color Preset, or choose Custom and use Custom Red/Green/Blue. Desaturate fades towards grey, Lightness darkens.
+When Glitch and/or Separation are used (i.e. > 0) the text is rendered as white with random separation into RGB layers.
 Color Preset, Custom RGB and Lightness have no function in this case, and Desaturate can be used to de-saturate these RGB layers.
-
-Colour: pick a Color Preset, or choose Custom and use Custom Red/Green/Blue.
+Text Line: chooses which line of the text list is shown. Blend: Mode 1 = Alpha/One, Mode 2 = Alpha/OneMinusSourceAlpha.
+Letter Spacing: 0.5 = the font default, lower is tighter, higher is wider.
 Typewriter: set Typewriter Direction (Left to Right / Right to Left), then automate Typewriter 0..100% to reveal the text letter by letter with an alpha fade-in. Off = text fully visible. Spaces take no time.
-Parameters 0-16 keep the numbering of the earlier versions so existing projects keep working.
 
-MontserratText: TextDraw with the font set replaced by Montserrat (Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800), with proportional letter widths and kerning taken from the real font. Montserrat is (c) The Montserrat Project Authors, SIL Open Font License 1.1.
-Glyph atlases cover characters 33-255; spacing tables (CharAdv, Kern, KernMap) are generated from the font files.]]>
+Parameters (in order):
+[0] Alpha
+[1] Custom Red
+[2] Custom Green
+[3] Custom Blue
+[4] Size
+[5] Position X
+[6] Position Y
+[7] Angle
+[8] Text Line
+[9] Font
+[10] Letter Stretch Width
+[11] Letter Stretch Height
+[12] Letter Rotation
+[13] Glitch
+[14] Separation
+[15] Blend
+[16] Letter Spacing
+[17] Color Preset
+[18] Desaturate
+[19] Lightness
+[20] Typewriter
+[21] Typewriter Direction]]>
   </Comment>
   <OnLoaded>
     <ZLibrary Comment="HSV convertion by Kjell">
@@ -64,7 +91,8 @@ void hsv(float H, float S, float V)
   Color[2] = B;
 }
 
-// Montserrat proportional spacing helpers
+// Montserrat spacing helpers. mAdv returns the advance width of a character (1 = one standard cell) and mKern the kerning between two characters;
+// both look up the tables CharAdv and Kern/KernMap for the selected font weight (fi). Codes outside 32-255 count as width 1 and no kerning.
 float mAdv(int code, int fi)
 {
   if (code<32 || code>255) return 1;
@@ -86,7 +114,8 @@ float mKern(int p, int c, int fi)
     <ZExpression Comment="CONTROLS">
       <Expression>
 <![CDATA[if (Parameters[13]==0 && Parameters[14]==0) {
-//Colour: a named preset, or the Custom Red/Green/Blue sliders when Color Preset = Custom
+//Colour (only when Glitch and Separation are both off): a named preset, or the Custom Red/Green/Blue sliders when Color Preset = Custom.
+//PresetRGB holds the preset colours.
 float cr=1;
 float cg=1;
 float cb=1;
@@ -102,7 +131,7 @@ if (pIdx==16) {
   cg=PresetRGB[pIdx*3+1];
   cb=PresetRGB[pIdx*3+2];
 }
-//Desaturate (towards gray) and Lightness (darken)
+//Desaturate moves the colour towards its grey value, Lightness darkens it. Alpha sets the opacity.
 float gray=0.299*cr+0.587*cg+0.114*cb;
 cr+=(gray-cr)*Parameters[18];
 cg+=(gray-cg)*Parameters[18];
@@ -114,14 +143,16 @@ m_font.color.g=cg*lv;
 m_font.color.b=cb*lv;
 }
 
+//Angle, Size, Letter Stretch Width and the position of the whole text
 app.CameraRotation.z=Parameters[7];   //Angle
 txt_scale.scale=Parameters[4]*8;  //Size
 float wStretch=1+(-0.5+Parameters[10])*2;  //Letter Stretch Width
 if (wStretch<0.05) wStretch=0.05;
 txt_scale.scale.x=Parameters[4]*8*wStretch;
 transform.translate.x=(-0.5+Parameters[5])*33;  //Pos X
-transform.translate.y=(-0.5+Parameters[6])*33;  //Pos X
+transform.translate.y=(-0.5+Parameters[6])*33;  //Pos Y
 
+//Letter Stretch Height, and the text line chosen by Text Line
 text.stretchY=1+(-0.1+Parameters[11])*16;
 
 int tNow=floor(Parameters[8] * (UserTextArray.SizeDim1-1));
@@ -129,7 +160,7 @@ if( (UserTextArray.SizeDim1>0) && (tNow<UserTextArray.SizeDim1) ) {
   text.Text = UserTextArray[tNow];
 }
 
- //font switch (Montserrat weights / styles)
+ //Font: select the Montserrat weight
 FontIdx=round(Parameters[9]*1000);
 if (FontIdx<0) FontIdx=0;
 if (FontIdx>4) FontIdx=4;
@@ -145,12 +176,12 @@ switch(FontIdx) {
  case 4 : m_font.font=font_mont800;   // ExtraBold 800
  break;
  }
-//Blendmode 0 = Alpha/One (default, for compatibility)
-//Blendmode 1 = Alpha/OneMinusSourceAlpha
+//Blend mode 0 = Alpha/One, mode 1 = Alpha/OneMinusSourceAlpha
 int blendMode=round(Parameters[15]*1000);
 m_font.Blend=2-blendMode;
 
-//total proportional width of the current text (in character cells), used for centering
+//Letter Spacing becomes Tracking (extra space between letters, in character cells).
+//TextW = total proportional width of the current text in character cells: all advance widths plus kerning and tracking.
 Tracking=(Parameters[16]-0.5)*0.6;   //Letter Spacing (0.5 = font default)
 string ts=text.Text;
 int tn=length(ts);
@@ -164,7 +195,8 @@ for (int ti=0; ti<tn; ti++) {
 }
 TextW=tw;
 
-//Typewriter (only when Typewriter Direction is not Off): letters appear one by one with an alpha fade-in
+//Typewriter (only when Typewriter Direction is not Off): letters appear one by one with an alpha fade-in.
+//vis = number of visible letters (spaces do not count); apos = how far the reveal has got; AnimFull = letters fully shown; AnimFrac = fade-in of the next letter.
 int vis=0;
 for (int vi=0; vi<tn; vi++) {
   if (ord(subStr(ts,vi,1))>32) vis+=1;
@@ -186,35 +218,35 @@ if (round(Parameters[21]*1000)>0 && Parameters[20]<0.999) AnimOn=1;]]>
               <OnIteration>
                 <ZExpression>
                   <Expression>
-<![CDATA[//Each colour pass is drawn once, or twice while the typewriter is running:
-//sub-pass 0 = letters that are fully revealed, sub-pass 1 = the one letter that is fading in
+<![CDATA[//The text is drawn once per colour pass (once normally, three times with Glitch/Separation: red, green, blue).
+//While the typewriter is running every colour pass is drawn twice: sub-pass 0 = letters that are fully revealed, sub-pass 1 = the one letter that is fading in.
 int nSub=1;
 if (AnimOn>0) nSub=2;
 ColorPass=floor(pass.iteration/nSub);
 SubPass=pass.iteration-ColorPass*nSub;
 
 if (Parameters[13]!=0 || Parameters[14]!=0) {
-//reset
+//Glitch/Separation mode: every channel starts at the Desaturate value and the opacity is set;
 m_font.color=Parameters[18]; m_font.color.a=(1-Parameters[0]);
-  //color pass
+  //then the channel of this pass (red, green or blue) is raised to full
 if (ColorPass==0) m_font.color.r=1;
 if (ColorPass==1) m_font.color.g=1;
 if (ColorPass==2) m_font.color.b=1;
 }
 
-//Typewriter fade-in alpha for the letter that is currently appearing
+//Alpha: the fading-in letter (sub-pass 1) is scaled by AnimFrac.
 m_font.color.a=(1-Parameters[0]);
 if (SubPass==1) m_font.color.a=(1-Parameters[0])*AnimFrac;
 
 float sep=Parameters[14]*.1;
 
-  //positional noise
+  //Separation: offset each colour pass by a slowly changing noise value
 text.y=noise2(app.time*.2,ColorPass)*sep;
 text.x=noise2(app.time*10,ColorPass)*sep;
 
 float gltch=Parameters[13]*.1;
 
-  //glitch
+  //Glitch: with a probability set by Glitch, jump the text to a random position and scale
 if (Parameters[13]>0) {
  if ( rnd()<gltch ) {text.x=random(0,0.03); text.scale=random(4,.05);}
  if ( rnd()<gltch ) {text.y=random(0,0.03); text.scale=random(4,.05);}
@@ -232,7 +264,8 @@ if (Parameters[13]>0) {
 
 
 
-//Proportional Montserrat spacing, left aligned (each cell is centered on its advance box)
+//Proportional spacing: every letter cell is centred on its own advance box. The first letter is moved so the text starts at the Position point (left aligned);
+//each next letter is moved by half the advance of the previous plus half its own advance, plus kerning and tracking.
 if (CharI==0) {
   int c0=ord(subStr(text.Text,0,1));
   if (text.Align==0) CharX += ((length(text.Text)-1)+mAdv(c0,FontIdx))*0.5;   //left aligned: text starts at the Position point
@@ -246,7 +279,7 @@ if (CharI==0) {
 CharRotate=Parameters[12]*Pi*2;
 CharScale=1;
 
-  //glitch on?
+  //Glitch: randomly flatten, shift, tilt and enlarge individual letters
 if (Parameters[13]>0) {
  if (rnd()<0.7) CharY=0;
  if (noise2(CharI,app.time+ColorPass)<-.25) CharY=random(0,.9);
@@ -254,7 +287,8 @@ if (Parameters[13]>0) {
  if (rnd()<0.7) CharScale=1+random(0,.1*Parameters[13]);
 }
 
-//Typewriter: only draw the letters that belong to this pass, hide the others
+//Typewriter: rk = number of visible letters before this one (counted from the left, or from the right for Right to Left).
+//Sub-pass 0 draws letters with rk < AnimFull, sub-pass 1 draws the single letter with rk = AnimFull; any other letter is hidden by scaling it to 0.
 if (AnimOn>0) {
   int rk=0;
   int nl=length(text.Text);
@@ -277,7 +311,7 @@ if (AnimOn>0) {
                 </RenderText>
               </OnIteration>
               <WhileExp>
-<![CDATA[//this.Iteration=current iteration nr. Return false to end loop.
+<![CDATA[//this.Iteration = current iteration number. Return false to end the loop: 1 or 2 passes normally, 3 colour passes (x2 with typewriter) with Glitch/Separation.
 int nSub=1;
 if (AnimOn>0) nSub=2;
 if (Parameters[13]==0 && Parameters[14]==0) return this.Iteration<nSub;
@@ -408,8 +442,7 @@ Typewriter Direction @list1000:"Off","Left to Right","Right to Left"]]>
     <Array Name="UserTextArray" Type="2" SizeDim1="1"/>
     <Constant Name="AuthorInfo" Type="2">
       <StringValue>
-<![CDATA[Inspired on TextDraw by Jph Wacheski
-http://jph_wacheski.itch.io/]]>
+<![CDATA[Claude, Jalmaan (inspired by TextDraw by Jph Wacheski, http://jph_wacheski.itch.io/)]]>
       </StringValue>
     </Constant>
   </Content>

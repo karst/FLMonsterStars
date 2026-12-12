@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="iso-8859-1" ?>
 <ZApplication Name="App" Caption="MonsterStars" ScreenMode="0" CameraPosition="0 0 21" ClipFar="999" FileVersion="2" PreviewClearColor="0 0 0 1">
   <Comment>
-<![CDATA[MonsterStars - stars, confetti and fog for a Monstercat style background.
-Based on ItsFullOfStars and FogMachine by Jph Wacheski.
+<![CDATA[MonsterStars - drifting stars, confetti and fog. Stars twinkle, confetti is stretched and rotated, fog is made of large soft blobs.
+Everything is born just off screen on the chosen side and drifts across it. Speed follows the bass.
 
-Spawn Location: Left (moves east, default), Bottom (moves north), Right (moves west), Top (moves south).
-Everything is born OFF SCREEN on that side and flies / drifts away from it.
-Spawn Center: where along that edge the stars and confetti are born (0.5 = the middle).
-Particle speed follows the bass: speed = 0.5 + 4.5 * bass (Bass Reactivity 1 = exactly that).
-Confetti Preset / Fog Preset: Custom uses the RGB sliders, any other entry overrides them.
+Spawn Location: Left (moves east), Bottom (moves north), Right (moves west), Top (moves south).
+Spawn Center: where along that edge the stars and confetti are born (0.5 = the middle). Spawn Spread: how much of the edge is used.
+Fan Angle: how widely the travel direction varies. Spawn Distance: how far outside the screen things start.
+Speed: base speed. Bass Reactivity: how strongly the bass speeds things up (speed multiplier = 0.5 + 4.5 x bass at 1, constant at 0). Bass Sensitivity: how much of the sound counts as bass.
+Confetti Preset / Fog Preset: Custom uses the RGB sliders; any other entry overrides them.
+Fog Saturation: 0 = white fog, 1 = the pure hue of the chosen colour. Fog Brightness: overall brightness of the fog colour.
+Fog Thickness: opacity of the fog. Fog Size: size of the fog blobs. Fog Amount: how many of the 120 fog blobs are visible.
+Confetti Amount: up to 40 pieces. Star Amount: up to 500 stars.
 
 Parameters (in order):
 [0] Confetti Preset
@@ -91,15 +94,17 @@ pixel.A=.8-temp;]]>
       <OnUpdate>
         <ZExpression>
           <Expression>
-<![CDATA[float dt = App.DeltaTime;
+<![CDATA[// Frame time in seconds, capped at 0.1 so a stall does not make the particles jump.
+float dt = App.DeltaTime;
 if (dt > 0.1) dt = 0.1;
 float vw = app.ViewportWidth;
 float vh = app.ViewportHeight;
 if (vh < 1.0) vh = 1.0;
+// The scene reaches 8.7 units from the centre to the top and bottom edge; the half-width follows the aspect ratio of the viewport.
 halfH = 8.7;
 halfW = halfH * vw / vh;
 
-// bass level (kick / sub) from the low part of the spectrum
+// Bass level: the loudest of the lowest bands of the spectrum (about 2% to 7% of the band array).
 int nb = SpecBandArray.SizeDim1;
 int b0 = floor(nb * 0.02);
 int b1 = floor(nb * 0.07) + 1;
@@ -108,11 +113,12 @@ for (int bi = b0; bi < b1; bi++)
 {
    if (SpecBandArray[bi] > bm) bm = SpecBandArray[bi];
 }
-// only the low end counts, and a noise gate makes quiet sub = barely any movement
+// Bass Sensitivity scales the level, 0.15 counts as silence (noise gate) and the result is limited to 0..1.
 bm = bm * (0.6 + 4.0 * Parameters[25]);
 bm = (bm - 0.15) / 0.85;
 if (bm < 0.0) bm = 0.0;
 if (bm > 1.0) bm = 1.0;
+// Smoothed bass level bassS: it rises quickly (60% of the gap per frame) and falls slowly (6%), so a kick pops and then fades.
 if (bm > bassS)
 {
    bassS = bassS + (bm - bassS) * 0.6;
@@ -122,15 +128,17 @@ else
    bassS = bassS + (bm - bassS) * 0.06;
 }
 float react = Parameters[24];
-// Monstercat: animationSpeed = 0.5 + 4.5 * bass
+// Speed multiplier: 1 when Bass Reactivity is 0, otherwise 0.5 + 4.5 x the smoothed bass level.
 float spdMul = (1.0 - react) + react * (0.5 + 4.5 * bassS);
 
+// scatter is 1 only on the first frame: every particle is placed at a random spot on the whole screen so the scene does not start empty.
 int scatter = 0;
 if (initDone == 0)
 {
    initDone = 1;
    scatter = 1;
 }
+// Confetti colour: the RGB sliders, replaced by the named colour when Confetti Preset is not Custom.
 float xr = Parameters[1];
 float xg = Parameters[2];
 float xb = Parameters[3];
@@ -176,7 +184,8 @@ if (pidx_fr_ == 13) { fr_ = 140.0 / 255.0; fg_ = 15.0 / 255.0; fb_ = 39.0 / 255.
 if (pidx_fr_ == 14) { fr_ = 193.0 / 255.0; fg_ = 193.0 / 255.0; fb_ = 193.0 / 255.0; } // Gray
 if (pidx_fr_ == 15) { fr_ = 255.0 / 255.0; fg_ = 255.0 / 255.0; fb_ = 255.0 / 255.0; } // White
 if (pidx_fr_ == 16) { fr_ = 0.0 / 255.0; fg_ = 0.0 / 255.0; fb_ = 0.0 / 255.0; } // Black
-// fog colour: RGB (or preset) -> HSV-style saturation around its pure hue -> scaled to the brightness value
+// Fog colour: take the Fog RGB colour (or the preset), scale it so its largest channel is 1, remove its white part to get the pure hue,
+// blend between white and that hue with Fog Saturation, then scale by Fog Brightness.
 float fmx = fr_;
 if (fg_ > fmx) fmx = fg_;
 if (fb_ > fmx) fmx = fb_;
@@ -210,9 +219,11 @@ if (fmx > 0.0001)
 fogR = nr * fV;
 fogG = ng * fV;
 fogB = nbl * fV;
+// Number of visible stars (up to 500) and confetti pieces (up to 40).
 starActive = floor(Parameters[6] * 500);
 confActive = floor(Parameters[4] * 40);
-// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south)
+// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south).
+// dirX/dirY is the travel direction, latX/latY the axis along the spawn edge, halfDir/halfLat the half-sizes of the screen along those two axes.
 int side = floor(Parameters[18] * 4.0 + 0.25);
 if (side > 3) side = 3;
 float dirX = 1.0;
@@ -230,20 +241,27 @@ if (vert > 0.5)
 }
 float latX = vert;
 float latY = 1.0 - vert;
+// Spawn Distance moves the birth line outside the screen edge. Fan Angle varies the travel direction by up to 70 degrees.
+// Spawn Center and Spawn Spread choose where along the edge particles start. Speed sets the base speed.
 float spawnMul = 1.04 + Parameters[22] * 0.5;
 float fanMax = Parameters[21] * 1.2217;
 float spawnC = (Parameters[19] - 0.5) * 2.0 * halfLat;
 float spawnSpread = Parameters[20] * halfLat * 1.1;
 float baseSpd = 0.1 + Parameters[23] * 3.0;
+// Particle table p_holder, one row per particle: [0,1] position, [2,3] direction, [4] size, [5] random value, [6] rotation.
+// Rows 0-499 are the stars, rows 500-539 the confetti.
 for (int i = 0; i < 540; i++)
 {
    int respawn = scatter;
    if (scatter == 0)
    {
+      // Stars travel at 0.4x and confetti at 1.0x the base speed.
       float cf = 0.4;
       if (i >= 500) cf = 1.0;
+      // Move along the direction: base speed x bass speed multiplier x frame time.
       p_holder[i,0] += p_holder[i,2] * baseSpd * cf * spdMul * dt;
       p_holder[i,1] += p_holder[i,3] * baseSpd * cf * spdMul * dt;
+      // A particle is respawned when it passes the far edge or leaves either side.
       float pdir = p_holder[i,0] * dirX + p_holder[i,1] * dirY;
       float plat = p_holder[i,0] * latX + p_holder[i,1] * latY;
       if (pdir > halfDir * 1.08) respawn = 1;
@@ -252,7 +270,7 @@ for (int i = 0; i < 540; i++)
    }
    if (respawn == 1)
    {
-      // born OFF SCREEN on the chosen side, flying away from it
+      // New direction within the Fan Angle. dep (0.35 - 1) scales both speed and size, so slow particles are small and look further away.
       float ang = (rnd() * 2.0 - 1.0) * fanMax;
       float dep = 0.35 + 0.65 * rnd();
       float pd = -halfDir * spawnMul;
@@ -266,12 +284,14 @@ for (int i = 0; i < 540; i++)
       p_holder[i,6] = side * 0.25 + ang / 6.28318;
       if (scatter == 1)
       {
-         // very first frame only: fill the whole screen so it does not start empty
+         // On the very first frame place the particle anywhere on screen instead of at the edge.
          p_holder[i,0] = (rnd() * 2.0 - 1.0) * halfW;
          p_holder[i,1] = (rnd() * 2.0 - 1.0) * halfH;
       }
    }
 }
+// Fog table f_holder, one row per blob: [0,1] position, [2,3] velocity, [4] size, [5] age, [6] lifetime, [7] rotation, [8] fade by position.
+// Fog drifts at its own speed (Speed plus a little extra with the bass) and lives 36 to 60 seconds.
 float fogSpd = (0.2 + Parameters[23] * 1.5) * (1.0 + react * bassS * 0.8);
 fogActive = floor(Parameters[17] * 120.0);
 for (int fi = 0; fi < 120; fi++)
@@ -288,11 +308,11 @@ for (int fi = 0; fi < 120; fi++)
    }
    if (fdead == 1)
    {
-      // born off screen on the chosen side (a bit further out), then drifts away from it
+      // A new blob starts behind the spawn edge, drifting in the travel direction.
       f_holder[fi,6] = 36.0 + 24.0 * rnd();
       f_holder[fi,5] = 0.0;
       float fpd = -halfDir * (0.2 + 1.1 * rnd());
-      // born around the centre of the edge (Spawn Center), not spread over the whole edge
+      // Sideways position: around Spawn Center, summing two random numbers so the blobs cluster near the middle.
       float fpl = spawnC + (rnd() + rnd() - 1.0) * halfLat * 0.8;
       float fv = 0.5 + 0.8 * rnd();
       float fsd = (rnd() - 0.5) * 0.2;
@@ -309,7 +329,7 @@ for (int fi = 0; fi < 120; fi++)
          f_holder[fi,1] = (rnd() * 2.0 - 1.0) * halfH;
       }
    }
-   // fog is strongest in the middle of its travel and fades out towards both edges
+   // Fade by position: 1 in the middle of the travel and 0 at both ends, following 1 - q^2.
    float fq = (f_holder[fi,0] * dirX + f_holder[fi,1] * dirY) / (halfDir * 1.2);
    float fenv = 1.0 - fq * fq;
    if (fenv < 0.0) fenv = 0.0;
@@ -325,7 +345,9 @@ for (int fi = 0; fi < 120; fi++)
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int fi = fog_iter.iteration;
+<![CDATA[// Fog: one soft sprite per blob. Opacity = fade in over 3 s x fade out over the last 25% of its life x fade by position.
+// The size grows slightly while fading in and swells with the bass. Fog Thickness sets the overall opacity.
+int fi = fog_iter.iteration;
 float life = f_holder[fi,6];
 if (life < 0.1) life = 1.0;
 float fage = f_holder[fi,5];
@@ -363,7 +385,8 @@ fog_c.Color.A = fa * Parameters[15] * 0.35 * (1.0 - Parameters[26]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = star_iter.iteration + 0;
+<![CDATA[// Stars: round sprites that twinkle with their own sine rhythm. Star Size and Star Brightness set size and opacity.
+int i = star_iter.iteration + 0;
 float act = 0.0;
 if (star_iter.iteration < starActive) act = 1.0;
 float tw = 0.7 + 0.3 * sin(app.time * (0.8 + 2.0 * p_holder[i,5]) + p_holder[i,5] * 40.0);
@@ -392,7 +415,8 @@ star_c.Color.A = act * tw * (Parameters[8]) * (1.0) * (1.0 - Parameters[26]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = conf_iter.iteration + 500;
+<![CDATA[// Confetti: the same sprite stretched along one axis (st = 0.85) and rotated by the travel direction, in the confetti colour.
+int i = conf_iter.iteration + 500;
 float act = 0.0;
 if (conf_iter.iteration < confActive) act = 1.0;
 float tw = 1.0;
@@ -471,10 +495,7 @@ Alpha]]>
     <Array Name="SpecBandArray"/>
     <Constant Name="AuthorInfo" Type="2">
       <StringValue>
-<![CDATA[Claude, Jalmaan
-Based on ItsFullOfStars / FogMachine by Jph Wacheski
-http://jph_wacheski.itch.io/
-Modded for a Monstercat-style look]]>
+<![CDATA[Claude, Jalmaan (based on ItsFullOfStars / FogMachine by Jph Wacheski, http://jph_wacheski.itch.io/)]]>
       </StringValue>
     </Constant>
   </Content>

@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="iso-8859-1" ?>
 <ZApplication Name="App" Caption="Fizzualizer" ScreenMode="0" CameraPosition="0 0 21" ClipFar="999" FileVersion="2" PreviewClearColor="0 0 0 1">
   <Comment>
-<![CDATA[Fizzualizer - the purple gradient background with rising bokeh dots, sparkles and grain.
-Particles are born OFF SCREEN on the chosen side (default Bottom, moving north) and speed up with the bass.
+<![CDATA[Fizzualizer - a gradient background with rising bokeh dots, sparkles, grain and a soft edge glow.
+Particles are born just off screen on the chosen side and drift across it. Their speed, and the size and brightness of the dots, follow the bass.
 
-Color Preset: Custom uses Red/Green/Blue/Saturation/Lightness, any other entry overrides them.
+Color Preset: Custom uses Red/Green/Blue/Saturation/Lightness; any other entry overrides them.
 Gradient Start: where the colour begins (0 = top, 1 = bottom). Gradient Strength: how strong it is.
-Grain: the light speckle along the bottom. Background Opacity: 0 = transparent (default, layers underneath show through). Edge Glow: soft glow around the frame that follows the sub.
+Grain: the light speckle along the bottom. Background Opacity: 0 = transparent (layers underneath show through). Edge Glow: soft glow along the frame that follows the bass.
 Spawn Location: Left (moves east), Bottom (moves north), Right (moves west), Top (moves south).
-Spawn Center: where along that edge things are born. Spawn Spread: how much of the edge is used.
+Spawn Center: where along that edge things are born. Spawn Spread: how much of the edge is used. Fan Angle: how widely the travel direction varies. Spawn Distance: how far outside the screen they start.
+Bass Reactivity: how strongly the bass drives speed, size, brightness and glow (0 = not at all). Bass Sensitivity: how much of the sound counts as bass.
 
 Parameters (in order):
 [0] Color Preset
@@ -151,15 +152,18 @@ pixel.A=a * tp;]]>
       <OnUpdate>
         <ZExpression>
           <Expression>
-<![CDATA[float dt = App.DeltaTime;
+<![CDATA[// Frame time in seconds, capped at 0.1 so a stall does not make the particles jump.
+float dt = App.DeltaTime;
 if (dt > 0.1) dt = 0.1;
 float vw = app.ViewportWidth;
 float vh = app.ViewportHeight;
 if (vh < 1.0) vh = 1.0;
+// The scene reaches 8.7 units from the centre to the top and bottom edge; the half-width follows the aspect ratio of the viewport.
 halfH = 8.7;
 halfW = halfH * vw / vh;
 
-// bass level (kick / sub) from the low part of the spectrum
+// Bass level: the loudest of the lowest bands of the spectrum (about 2% to 7% of the band array).
+// Bass Sensitivity scales it, 0.15 counts as silence and the result is limited to 0..1.
 int nb = SpecBandArray.SizeDim1;
 int b0 = floor(nb * 0.02);
 int b1 = floor(nb * 0.07) + 1;
@@ -172,6 +176,8 @@ bm = bm * (0.6 + 4.0 * Parameters[21]);
 bm = (bm - 0.15) / 0.85;
 if (bm < 0.0) bm = 0.0;
 if (bm > 1.0) bm = 1.0;
+// Two smoothed copies of the bass level. bassS rises fast (60% of the gap per frame) and falls slowly (6%), so a kick pops and then fades.
+// frmS rises at 80% and falls at 20% per frame and drives the edge glow.
 if (bm > bassS)
 {
    bassS = bassS + (bm - bassS) * 0.6;
@@ -189,16 +195,20 @@ else
    frmS = frmS + (bm - frmS) * 0.2;
 }
 float react = Parameters[20];
-// Monstercat: animationSpeed = 0.5 + 4.5 * bass
+// Speed multiplier: 1 when Bass Reactivity is 0, otherwise 0.5 + 4.5 x the smoothed bass level.
+// gAcc is a clock that advances at this speed; it moves the grain.
 float spdMul = (1.0 - react) + react * (0.5 + 4.5 * bassS);
 gAcc = gAcc + dt * spdMul;
 
+// scatter is 1 only on the first frame: every particle is placed at a random spot on the whole screen so the scene does not start empty.
 int scatter = 0;
 if (initDone == 0)
 {
    initDone = 1;
    scatter = 1;
 }
+// Colour: Color Preset picks a named colour and overrides the Red/Green/Blue sliders.
+// Saturation fades the colour towards grey and Lightness darkens (below 0.5) or lightens (above 0.5) it. Presets always use full saturation and neutral lightness.
 float cr = Parameters[1];
 float cg = Parameters[2];
 float cb = Parameters[3];
@@ -248,9 +258,11 @@ else
 baseR = cr;
 baseG = cg;
 baseB = cb;
+// How many of the 160 bokeh dots and 48 sparkles are visible (Bokeh Amount / Sparkle Amount).
 bokehActive = floor(Parameters[11] * 160);
 sparkActive = floor(Parameters[13] * 48);
-// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south)
+// Spawn Location: 0 Left (moves east), 1 Bottom (north), 2 Right (west), 3 Top (south).
+// dirX/dirY is the travel direction, latX/latY the axis along the spawn edge, halfDir/halfLat the half-sizes of the screen along those two axes.
 int side = floor(Parameters[14] * 4.0 + 0.25);
 if (side > 3) side = 3;
 float dirX = 1.0;
@@ -268,20 +280,27 @@ if (vert > 0.5)
 }
 float latX = vert;
 float latY = 1.0 - vert;
+// Spawn Distance moves the birth line outside the screen edge. Fan Angle varies the travel direction by up to 70 degrees.
+// Spawn Center and Spawn Spread choose where along the edge particles start. Speed sets the base speed.
 float spawnMul = 1.04 + Parameters[18] * 0.5;
 float fanMax = Parameters[17] * 1.2217;
 float spawnC = (Parameters[15] - 0.5) * 2.0 * halfLat;
 float spawnSpread = Parameters[16] * halfLat * 1.1;
 float baseSpd = 0.1 + Parameters[19] * 3.0;
+// Particle table p_holder, one row per particle: [0,1] position, [2,3] direction, [4] size, [5] random value, [6] rotation.
+// Rows 0-159 are the bokeh dots, rows 160-207 the sparkles.
 for (int i = 0; i < 208; i++)
 {
    int respawn = scatter;
    if (scatter == 0)
    {
+      // Bokeh dots travel at 0.6x and sparkles at 1.6x the base speed.
       float cf = 0.6;
       if (i >= 160) cf = 1.6;
+      // Move along the direction: base speed x bass speed multiplier x frame time.
       p_holder[i,0] += p_holder[i,2] * baseSpd * cf * spdMul * dt;
       p_holder[i,1] += p_holder[i,3] * baseSpd * cf * spdMul * dt;
+      // A particle is respawned when it passes the far edge or leaves either side.
       float pdir = p_holder[i,0] * dirX + p_holder[i,1] * dirY;
       float plat = p_holder[i,0] * latX + p_holder[i,1] * latY;
       if (pdir > halfDir * 1.08) respawn = 1;
@@ -290,7 +309,7 @@ for (int i = 0; i < 208; i++)
    }
    if (respawn == 1)
    {
-      // born OFF SCREEN on the chosen side, flying away from it
+      // New direction within the Fan Angle. dep (0.35 - 1) scales both speed and size, so slow particles are small and look further away.
       float ang = (rnd() * 2.0 - 1.0) * fanMax;
       float dep = 0.35 + 0.65 * rnd();
       float pd = -halfDir * spawnMul;
@@ -304,7 +323,7 @@ for (int i = 0; i < 208; i++)
       p_holder[i,6] = side * 0.25 + ang / 6.28318;
       if (scatter == 1)
       {
-         // very first frame only: fill the whole screen so it does not start empty
+         // On the very first frame place the particle anywhere on screen instead of at the edge.
          p_holder[i,0] = (rnd() * 2.0 - 1.0) * halfW;
          p_holder[i,1] = (rnd() * 2.0 - 1.0) * halfH;
       }
@@ -312,6 +331,7 @@ for (int i = 0; i < 208; i++)
 }
 if (scatter == 1)
 {
+   // g_hold is filled with random values once, but no layer reads it.
    for (int gr = 0; gr < 20; gr++)
    {
       g_hold[gr,0] = rnd();
@@ -331,7 +351,8 @@ if (scatter == 1)
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[float bgv = 0.047;
+<![CDATA[// Background: one dark grey square covering the screen. Background Opacity sets its alpha; Alpha fades the whole effect.
+float bgv = 0.047;
 bg_t.Scale.x = halfW * 2.4;
 bg_t.Scale.y = halfH * 2.4;
 bg_c.Color.R = bgv;
@@ -352,7 +373,8 @@ bg_c.Color.A = Parameters[9] * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = vig_iter.iteration;
+<![CDATA[// Top vignette: 24 thin strips along the top edge in the base colour, fading out with distance from the edge.
+int i = vig_iter.iteration;
 float t = -0.1 + (i + 0.5) / 24.0 * 0.24;
 float v = (0.11 - t) / 0.11;
 if (v > 1.0) v = 1.0;
@@ -378,7 +400,10 @@ vig_c.Color.A = 0.085 * v * v * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = grad_iter.iteration;
+<![CDATA[// Gradient: 96 horizontal strips from Gradient Start down to the bottom edge.
+// The alpha of each strip follows 1 - (1 - u)^3.4, so the colour fades in slowly and is strongest at the bottom; the colour also drifts towards grey (0.45) with depth.
+// The bass moves the start line up slightly.
+int i = grad_iter.iteration;
 float gs = Parameters[6] - 0.012 * bassS * Parameters[20];
 if (gs < 0.05) gs = 0.05;
 float span = 1.08 - gs;
@@ -410,7 +435,10 @@ grad_c.Color.A = a * Parameters[7] * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int gi = grain_iter.iteration;
+<![CDATA[// Grain: 4800 small dots that rise through the lower 46% of the screen and fade out as they go up.
+// Each dot's column, speed, size and brightness come from sin-based hashes of its index (a cheap repeatable random number), so nothing is stored per dot.
+// gAcc moves the dots upward (faster with the bass) and makes them sway and twinkle. About 40% are tinted with the base colour, the rest are white.
+int gi = grain_iter.iteration;
 float q2 = sin(gi * 91.345 + 5.0) * 43758.5453;
 q2 = q2 - floor(q2);
 float q3 = sin(gi * 47.713 + 9.0) * 24634.6345;
@@ -457,7 +485,9 @@ grain_c.Color.A = fa * tw * Parameters[8] * 0.8 * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int k = frb.iteration;
+<![CDATA[// Edge glow, horizontal part: two wide soft bands, one at the top edge and one across the middle, in the base colour.
+// Strength = Edge Glow x (0.22 + 1.1 x Bass Reactivity x smoothed bass).
+int k = frb.iteration;
 float rr = halfH * 0.28;
 frb_t.Translate.x = 0.0;
 frb_t.Translate.y = halfH;
@@ -484,7 +514,8 @@ frb_c.Color.A = clamp(0.15 * gstr, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int k = frs.iteration;
+<![CDATA[// Edge glow, vertical part: two tall soft bands at the left and right edges, with the same strength as above.
+int k = frs.iteration;
 float rr = halfH * 0.28;
 float hl = halfH * 2.08;
 frs_t.Translate.x = -halfW;
@@ -512,7 +543,9 @@ frs_c.Color.A = clamp(0.15 * gstr, 0.0, 1.0) * (1.0 - Parameters[22]);]]>
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = bokeh_iter.iteration + 0;
+<![CDATA[// Bokeh dots: soft round sprites. The size comes from the particle size and Bokeh Size and swells with the bass; opacity varies per dot and brightens with the bass.
+// Only the first bokehActive dots are drawn.
+int i = bokeh_iter.iteration + 0;
 float act = 0.0;
 if (bokeh_iter.iteration < bokehActive) act = 1.0;
 float tw = 1.0;
@@ -542,7 +575,8 @@ bokeh_c.Color.A = act * tw * (0.5 + 0.4 * p_holder[i,5]) * (0.75 + 0.5 * bassS *
           <OnIteration>
             <ZExpression>
               <Expression>
-<![CDATA[int i = spark_iter.iteration + 160;
+<![CDATA[// Sparkles: small near-white sprites at the sparkle positions (rows 160 and up). Only the first sparkActive are drawn.
+int i = spark_iter.iteration + 160;
 float act = 0.0;
 if (spark_iter.iteration < sparkActive) act = 1.0;
 float tw = 1.0;
@@ -615,10 +649,7 @@ Alpha]]>
     <Array Name="SpecBandArray"/>
     <Constant Name="AuthorInfo" Type="2">
       <StringValue>
-<![CDATA[Claude, Jalmaan
-Based on ItsFullOfStars / FogMachine by Jph Wacheski
-http://jph_wacheski.itch.io/
-Modded for a Monstercat-style look]]>
+<![CDATA[Claude, Jalmaan (based on ItsFullOfStars / FogMachine by Jph Wacheski, http://jph_wacheski.itch.io/)]]>
       </StringValue>
     </Constant>
   </Content>
