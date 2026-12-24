@@ -142,8 +142,8 @@ if (initDone == 0)
 float xr = Parameters[1];
 float xg = Parameters[2];
 float xb = Parameters[3];
-int pidx_xr = floor(Parameters[0] * 17.0 + 0.25);
-if (pidx_xr > 16) pidx_xr = 16;
+int pidx_xr = floor(Parameters[0] * 18.0 + 0.25);
+if (pidx_xr > 17) pidx_xr = 17;
 if (pidx_xr == 1) { xr = 242.0 / 255.0; xg = 25.0 / 255.0; xb = 4.0 / 255.0; } // Red
 if (pidx_xr == 2) { xr = 243.0 / 255.0; xg = 33.0 / 255.0; xb = 136.0 / 255.0; } // Pink
 if (pidx_xr == 3) { xr = 255.0 / 255.0; xg = 109.0 / 255.0; xb = 108.0 / 255.0; } // SalmonPink
@@ -160,14 +160,15 @@ if (pidx_xr == 13) { xr = 140.0 / 255.0; xg = 15.0 / 255.0; xb = 39.0 / 255.0; }
 if (pidx_xr == 14) { xr = 193.0 / 255.0; xg = 193.0 / 255.0; xb = 193.0 / 255.0; } // Gray
 if (pidx_xr == 15) { xr = 255.0 / 255.0; xg = 255.0 / 255.0; xb = 255.0 / 255.0; } // White
 if (pidx_xr == 16) { xr = 0.0 / 255.0; xg = 0.0 / 255.0; xb = 0.0 / 255.0; } // Black
+if (pidx_xr == 17) { xr = 221.0 / 255.0; xg = 81.0 / 255.0; xb = 221.0 / 255.0; } // Mauve Pink
 partR = xr;
 partG = xg;
 partB = xb;
 float fr_ = Parameters[10];
 float fg_ = Parameters[11];
 float fb_ = Parameters[12];
-int pidx_fr_ = floor(Parameters[9] * 17.0 + 0.25);
-if (pidx_fr_ > 16) pidx_fr_ = 16;
+int pidx_fr_ = floor(Parameters[9] * 18.0 + 0.25);
+if (pidx_fr_ > 17) pidx_fr_ = 17;
 if (pidx_fr_ == 1) { fr_ = 242.0 / 255.0; fg_ = 25.0 / 255.0; fb_ = 4.0 / 255.0; } // Red
 if (pidx_fr_ == 2) { fr_ = 243.0 / 255.0; fg_ = 33.0 / 255.0; fb_ = 136.0 / 255.0; } // Pink
 if (pidx_fr_ == 3) { fr_ = 255.0 / 255.0; fg_ = 109.0 / 255.0; fb_ = 108.0 / 255.0; } // SalmonPink
@@ -184,6 +185,7 @@ if (pidx_fr_ == 13) { fr_ = 140.0 / 255.0; fg_ = 15.0 / 255.0; fb_ = 39.0 / 255.
 if (pidx_fr_ == 14) { fr_ = 193.0 / 255.0; fg_ = 193.0 / 255.0; fb_ = 193.0 / 255.0; } // Gray
 if (pidx_fr_ == 15) { fr_ = 255.0 / 255.0; fg_ = 255.0 / 255.0; fb_ = 255.0 / 255.0; } // White
 if (pidx_fr_ == 16) { fr_ = 0.0 / 255.0; fg_ = 0.0 / 255.0; fb_ = 0.0 / 255.0; } // Black
+if (pidx_fr_ == 17) { fr_ = 221.0 / 255.0; fg_ = 81.0 / 255.0; fb_ = 221.0 / 255.0; } // Mauve Pink
 // Fog colour: take the Fog RGB colour (or the preset), scale it so its largest channel is 1, remove its white part to get the pure hue,
 // blend between white and that hue with Fog Saturation, then scale by Fog Brightness.
 float fmx = fr_;
@@ -463,7 +465,7 @@ conf_c.Color.A = act * tw * (1.0) * (1.0) * (1.0 - Parameters[26]);]]>
     </Array>
     <Constant Name="ParamHelpConst" Type="2">
       <StringValue>
-<![CDATA[Confetti Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+<![CDATA[Confetti Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black,Mauve Pink
 Confetti Red
 Confetti Green
 Confetti Blue
@@ -472,7 +474,7 @@ Confetti Size
 Star Amount
 Star Size
 Star Brightness
-Fog Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+Fog Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black,Mauve Pink
 Fog Red
 Fog Green
 Fog Blue

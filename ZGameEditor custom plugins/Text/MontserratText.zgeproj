@@ -115,13 +115,13 @@ float mKern(int p, int c, int fi)
       <Expression>
 <![CDATA[if (Parameters[13]==0 && Parameters[14]==0) {
 //Colour (only when Glitch and Separation are both off): a named preset, or the Custom Red/Green/Blue sliders when Color Preset = Custom.
-//PresetRGB holds the preset colours.
+//PresetRGB holds the preset colours (3 values per preset, in the order of the Color Preset list; entry 16 is a placeholder for Custom).
 float cr=1;
 float cg=1;
 float cb=1;
 int pIdx=round(Parameters[17]*1000);
 if (pIdx<0) pIdx=0;
-if (pIdx>16) pIdx=16;
+if (pIdx>17) pIdx=17;
 if (pIdx==16) {
   cr=Parameters[1];
   cg=Parameters[2];
@@ -402,9 +402,9 @@ if (Parameters[13]==0 && Parameters[14]==0) return this.Iteration<nSub;
     <Variable Name="AnimFrac"/>
     <Variable Name="ColorPass" Type="1"/>
     <Variable Name="SubPass" Type="1"/>
-    <Array Name="PresetRGB" SizeDim1="51" Persistent="255">
+    <Array Name="PresetRGB" SizeDim1="54" Persistent="255">
       <Values>
-<![CDATA[78DA636068B06780E2CF9F8AEC4F9E3861DBD8D060F3E573B17D6B0B8B5D67070758EEF6AD5B76376FDCB07BFD2ACBBEB7870728C6C0F0EC69AAFDAD9B916036508FF58CE9E260F6C60D06B620F6FA75EBEC1E3E7860BB66B5B6FD96CDC660B9BF7FFED8BD789E6E3F778E8CDDDF3F3576D7AF85D9CF9E25653F7386843D906FDFD7CB6B0FB2FFD1C344B03D1F3F14D882D41E3AE8680FC30C2800E17E006E4551F3]]>
+<![CDATA[78DA636068B06780E2CF9F8AEC4F9E3861DBD8D060F3E573B17D6B0B8B5D67070758EEF6AD5B76376FDCB07BFD2ACBBEB7870728C6C0F0EC69AAFDAD9B916036508FF58CE9E260F6C60D06B620F6FA75EBEC1E3E7860BB66B5B6FD96CDC660B9BF7FFED8BD789E6E3F778E8CDDDF3F3576D7AF85D9CF9E25653F7386843D906FDFD7CB6B0FB2FFD1C344B03D1F3F14D882D41E3AE8680FC30C2800E1FE7B7763ED172F5A6407A201753558C6]]>
       </Values>
     </Array>
     <Array Name="Parameters" SizeDim1="22" Persistent="255">
@@ -431,7 +431,7 @@ Glitch
 Separation
 Blend @list1000:"Mode 1","Mode 2"
 Letter Spacing
-Color Preset @list1000:"White","Red","Pink","SalmonPink","Orange","Yellow","Lime","DarkGreen","Teal","Blue","ElectricBlue","Periwinkle","Purple","Maroon","Gray","Black","Custom"
+Color Preset @list1000:"White","Red","Pink","SalmonPink","Orange","Yellow","Lime","DarkGreen","Teal","Blue","ElectricBlue","Periwinkle","Purple","Maroon","Gray","Black","Custom","Mauve Pink"
 Desaturate
 Lightness
 Typewriter

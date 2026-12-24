@@ -157,8 +157,8 @@ if (initDone == 0)
 float cr = Parameters[1];
 float cg = Parameters[2];
 float cb = Parameters[3];
-int pidx_cr = floor(Parameters[0] * 17.0 + 0.25);
-if (pidx_cr > 16) pidx_cr = 16;
+int pidx_cr = floor(Parameters[0] * 18.0 + 0.25);
+if (pidx_cr > 17) pidx_cr = 17;
 if (pidx_cr == 1) { cr = 242.0 / 255.0; cg = 25.0 / 255.0; cb = 4.0 / 255.0; } // Red
 if (pidx_cr == 2) { cr = 243.0 / 255.0; cg = 33.0 / 255.0; cb = 136.0 / 255.0; } // Pink
 if (pidx_cr == 3) { cr = 255.0 / 255.0; cg = 109.0 / 255.0; cb = 108.0 / 255.0; } // SalmonPink
@@ -175,6 +175,7 @@ if (pidx_cr == 13) { cr = 140.0 / 255.0; cg = 15.0 / 255.0; cb = 39.0 / 255.0; }
 if (pidx_cr == 14) { cr = 193.0 / 255.0; cg = 193.0 / 255.0; cb = 193.0 / 255.0; } // Gray
 if (pidx_cr == 15) { cr = 255.0 / 255.0; cg = 255.0 / 255.0; cb = 255.0 / 255.0; } // White
 if (pidx_cr == 16) { cr = 0.0 / 255.0; cg = 0.0 / 255.0; cb = 0.0 / 255.0; } // Black
+if (pidx_cr == 17) { cr = 221.0 / 255.0; cg = 81.0 / 255.0; cb = 221.0 / 255.0; } // Mauve Pink
 float cs = Parameters[4];
 float cl = Parameters[5];
 if (pidx_cr > 0)
@@ -540,7 +541,7 @@ spark_c.Color.A = act * tw * (0.55 + 0.45 * p_holder[i,5]) * (1.0) * (1.0 - Para
     </Array>
     <Constant Name="ParamHelpConst" Type="2">
       <StringValue>
-<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black,Mauve Pink
 Red
 Green
 Blue

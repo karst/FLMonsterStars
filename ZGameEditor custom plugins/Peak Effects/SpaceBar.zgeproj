@@ -150,8 +150,8 @@ float cg = Parameters[2];
 float cb = Parameters[3];
 float cs = Parameters[4];
 float cl = Parameters[5];
-int presetIdx = floor(Parameters[0] * 17.0 + 0.25);
-if (presetIdx > 16) presetIdx = 16;
+int presetIdx = floor(Parameters[0] * 18.0 + 0.25);
+if (presetIdx > 17) presetIdx = 17;
 if (presetIdx == 1) { cr = 242.0 / 255.0; cg = 25.0 / 255.0; cb = 4.0 / 255.0; } // Red
 if (presetIdx == 2) { cr = 243.0 / 255.0; cg = 33.0 / 255.0; cb = 136.0 / 255.0; } // Pink
 if (presetIdx == 3) { cr = 255.0 / 255.0; cg = 109.0 / 255.0; cb = 108.0 / 255.0; } // SalmonPink
@@ -168,6 +168,7 @@ if (presetIdx == 13) { cr = 140.0 / 255.0; cg = 15.0 / 255.0; cb = 39.0 / 255.0;
 if (presetIdx == 14) { cr = 193.0 / 255.0; cg = 193.0 / 255.0; cb = 193.0 / 255.0; } // Gray
 if (presetIdx == 15) { cr = 255.0 / 255.0; cg = 255.0 / 255.0; cb = 255.0 / 255.0; } // White
 if (presetIdx == 16) { cr = 0.0 / 255.0; cg = 0.0 / 255.0; cb = 0.0 / 255.0; } // Black
+if (presetIdx == 17) { cr = 221.0 / 255.0; cg = 81.0 / 255.0; cb = 221.0 / 255.0; } // Mauve Pink
 if (presetIdx > 0)
 {
    cs = 1.0;
@@ -698,7 +699,7 @@ if (n >= 2)
         </Array>
         <Constant Name="ParamHelpConst" Type="2">
           <StringValue>
-<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black
+<![CDATA[Color Preset @list: Custom,Red,Pink,SalmonPink,Orange,Yellow,Lime,DarkGreen,Teal,Blue,ElectricBlue,Periwinkle,Purple,Maroon,Gray,White,Black,Mauve Pink
 Red
 Green
 Blue
