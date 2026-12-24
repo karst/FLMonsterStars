@@ -7,6 +7,10 @@ Project requires FL 2026.2+
 
 Example video for V1: https://youtu.be/OdUTxpkIE5c
 
+<img width="1920" height="1080" alt="Soda" src="https://github.com/user-attachments/assets/f0e29d09-963c-4a8f-ba2a-63f1aa4236f3" />
+<img width="1920" height="1080" alt="Stars" src="https://github.com/user-attachments/assets/fae4aaae-1439-4584-932f-1f5f0e461d76" />
+
+
 ## How to install
 
 Drop everything inside the `ZGameEditor custom plugins` folder in the FL Studio install location folder under its plugins: For example
