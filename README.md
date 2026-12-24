@@ -5,6 +5,8 @@ This project tries to create the Monstercat Star visualizer, slight artistic lib
 
 Project requires FL 2026.2+
 
+Example video for V1: https://youtu.be/OdUTxpkIE5c
+
 ## How to install
 
 Drop everything inside the `ZGameEditor custom plugins` folder in the FL Studio install location folder under its plugins: For example
@@ -31,11 +33,12 @@ When completing editing your profile and rendering you can make a YouTube Thumbn
 
 ## Accuracy after rendering
 
-There's an offset while rendering your song. For 4K this is a delay of about 0.39ms, for 1080p about 0.233ms.
-You can fix this by doing the following.
-On Windows: 
-Skip step 1 & 2 this if you have FFmpeg already installed
-Step 1: Open powershell and run `winget install ffmpeg`
-Step 2: Restart powershell.
-Step 3: Run command `ffmpeg -i "input.mp4" -itsoffset 0.39 -i "input.mp4" -map 0:v -map 1:a -c copy -shortest "output.mp4"`
-Edit `input.mp4`, the offset `0.39` and `output.mp4` to your necessary details, output can be the same as the input. It will just overwrite the existing render.
+There's an offset while rendering your song. For 4K this is a delay of about 0.39ms, for 1080p about 0.233ms.  
+You can fix this by doing the following.  
+On Windows:   
+Skip step 1 & 2 this if you have FFmpeg already installed  
+Step 1: Open powershell and run `winget install ffmpeg`  
+Step 2: Restart powershell.  
+Step 3: Run command `ffmpeg -i "input.mp4" -itsoffset 0.39 -i "input.mp4" -map 0:v -map 1:a -c copy -shortest "output.mp4"`  
+Edit `input.mp4`, the offset `0.39` and `output.mp4` to your necessary details, output can be the same as the input. It will just overwrite the existing render.  
+  
